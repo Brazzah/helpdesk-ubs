@@ -1,0 +1,17 @@
+SELECT
+    p.proname AS function_name,
+    p.prosecdef AS security_definer,
+    has_function_privilege(
+        'anon', p.oid, 'EXECUTE'
+    ) AS anon_execute,
+    has_function_privilege(
+        'authenticated', p.oid, 'EXECUTE'
+    ) AS authenticated_execute,
+    has_function_privilege(
+        'service_role', p.oid, 'EXECUTE'
+    ) AS backend_execute
+FROM pg_proc p
+JOIN pg_namespace n
+    ON n.oid = p.pronamespace
+WHERE n.nspname = 'public'
+ORDER BY p.proname;

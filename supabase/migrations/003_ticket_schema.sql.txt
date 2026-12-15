@@ -1,0 +1,21 @@
+SELECT
+    tablename,
+    rowsecurity AS rls_enabled,
+    has_table_privilege(
+        'anon',
+        'public.' || tablename,
+        'SELECT'
+    ) AS anon_can_read,
+    has_table_privilege(
+        'authenticated',
+        'public.' || tablename,
+        'SELECT'
+    ) AS user_can_read,
+    has_table_privilege(
+        'service_role',
+        'public.' || tablename,
+        'SELECT'
+    ) AS backend_can_read
+FROM pg_tables
+WHERE schemaname = 'public'
+ORDER BY tablename;

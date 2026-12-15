@@ -1,0 +1,42 @@
+-- =============================================
+-- HELPDESK UBS VERSION B
+-- Migration 009: Attachment Slots
+-- =============================================
+
+BEGIN;
+
+-- 1. Add attachment slot
+ALTER TABLE public.lampiran_tiket
+ADD COLUMN slot SMALLINT;
+
+-- 2. Allocate slots for existing attachments
+WITH ranked AS (
+    SELECT
+        id,
+        ROW_NUMBER() OVER (
+            PARTITION BY pengaduan_id
+            ORDER BY created_at, id
+        ) AS nomor
+    FROM public.lampiran_tiket
+)
+UPDATE public.lampiran_tiket l
+SET slot = ranked.nomor::SMALLINT
+FROM ranked
+WHERE l.id = ranked.id;
+
+-- 3. Require valid attachment slots
+ALTER TABLE public.lampiran_tiket
+ALTER COLUMN slot SET NOT NULL;
+
+ALTER TABLE public.lampiran_tiket
+ADD CONSTRAINT chk_lampiran_slot
+CHECK (slot BETWEEN 1 AND 3);
+
+-- 4. Prevent duplicate attachment slots
+ALTER TABLE public.lampiran_tiket
+ADD CONSTRAINT uq_lampiran_slot
+UNIQUE (pengaduan_id, slot);
+
+COMMIT;
+
+SELECT 'Migration 009 completed' AS status;

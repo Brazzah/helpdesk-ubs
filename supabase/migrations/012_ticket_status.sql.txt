@@ -1,0 +1,237 @@
+
+-- =============================================
+-- HELPDESK UBS VERSION B
+-- Migration 012: Ticket Status Management
+-- =============================================
+
+BEGIN;
+
+CREATE FUNCTION public.update_ticket_status(
+    p_actor_id UUID,
+    p_kode_tiket TEXT,
+    p_status_baru TEXT,
+    p_catatan TEXT,
+    p_tampil_ke_pelapor BOOLEAN
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_actor public.profiles%ROWTYPE;
+    v_ticket public.pengaduan%ROWTYPE;
+    v_status_lama TEXT;
+    v_catatan TEXT;
+    v_valid BOOLEAN;
+BEGIN
+
+    -- 1. Verify active management account
+    SELECT *
+    INTO v_actor
+    FROM public.profiles
+    WHERE id = p_actor_id
+    AND aktif = TRUE
+    AND role IN ('admin', 'petugas')
+    FOR SHARE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3007',
+                MESSAGE = 'MANAGEMENT_ACCESS_DENIED';
+    END IF;
+
+    -- 2. Validate requested status
+    IF p_status_baru IS NULL
+       OR p_status_baru NOT IN (
+           'open',
+           'in-progress',
+           'waiting-confirmation',
+           'resolved'
+       )
+    THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3008',
+                MESSAGE = 'INVALID_STATUS';
+    END IF;
+
+    -- 3. Validate staff note
+    v_catatan :=
+        NULLIF(btrim(p_catatan), '');
+
+    IF char_length(v_catatan) > 2000
+       OR p_tampil_ke_pelapor IS NULL
+    THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3003',
+                MESSAGE = 'INVALID_NOTE';
+    END IF;
+
+    -- 4. Lock and retrieve ticket
+    SELECT *
+    INTO v_ticket
+    FROM public.pengaduan
+    WHERE kode_tiket = p_kode_tiket
+    AND deleted_at IS NULL
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3009',
+                MESSAGE = 'TICKET_NOT_FOUND';
+    END IF;
+
+    v_status_lama := v_ticket.status;
+
+    -- 5. Validate status transition
+    v_valid := CASE
+
+        WHEN v_status_lama = p_status_baru
+            THEN v_catatan IS NOT NULL
+
+        WHEN v_status_lama = 'open'
+            THEN p_status_baru = 'in-progress'
+
+        WHEN v_status_lama = 'in-progress'
+            THEN p_status_baru IN (
+                'waiting-confirmation',
+                'resolved'
+            )
+
+        WHEN v_status_lama = 'waiting-confirmation'
+            THEN p_status_baru IN (
+                'in-progress',
+                'resolved'
+            )
+
+        WHEN v_status_lama = 'resolved'
+            THEN p_status_baru = 'in-progress'
+
+        ELSE FALSE
+
+    END;
+
+    IF NOT v_valid THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3008',
+                MESSAGE = 'INVALID_STATUS_TRANSITION';
+    END IF;
+
+    -- 6. Update ticket
+    UPDATE public.pengaduan
+    SET
+        status = p_status_baru,
+        updated_at = clock_timestamp(),
+
+        resolved_at = CASE
+            WHEN p_status_baru = 'resolved'
+                THEN COALESCE(
+                    resolved_at,
+                    clock_timestamp()
+                )
+            ELSE NULL
+        END
+
+    WHERE id = v_ticket.id
+    RETURNING *
+    INTO v_ticket;
+
+    -- Quota trigger runs automatically
+
+    -- 7. Record public status history
+    IF v_status_lama <> p_status_baru THEN
+
+        INSERT INTO public.riwayat_tiket (
+            pengaduan_id,
+            status_lama,
+            status_baru,
+            catatan,
+            tampil_ke_pelapor,
+            petugas_id,
+            created_at
+        )
+        VALUES (
+            v_ticket.id,
+            v_status_lama,
+            p_status_baru,
+
+            CASE
+                WHEN p_tampil_ke_pelapor
+                THEN COALESCE(
+                    v_catatan,
+                    'Status pengaduan diperbarui.'
+                )
+                ELSE 'Status pengaduan diperbarui.'
+            END,
+
+            TRUE,
+            p_actor_id,
+            clock_timestamp()
+        );
+
+    END IF;
+
+    -- 8. Save internal notes or same-status notes
+    IF v_catatan IS NOT NULL
+       AND (
+           NOT p_tampil_ke_pelapor
+           OR v_status_lama = p_status_baru
+       )
+    THEN
+
+        INSERT INTO public.riwayat_tiket (
+            pengaduan_id,
+            status_lama,
+            status_baru,
+            catatan,
+            tampil_ke_pelapor,
+            petugas_id,
+            created_at
+        )
+        VALUES (
+            v_ticket.id,
+            p_status_baru,
+            p_status_baru,
+            v_catatan,
+            p_tampil_ke_pelapor,
+            p_actor_id,
+            clock_timestamp()
+        );
+
+    END IF;
+
+    -- 9. Return updated ticket information
+    RETURN jsonb_build_object(
+        'kode_tiket', v_ticket.kode_tiket,
+        'status_lama', v_status_lama,
+        'status', v_ticket.status,
+        'updated_at', v_ticket.updated_at,
+        'resolved_at', v_ticket.resolved_at,
+        'kuota_tersedia',
+            public.get_ticket_quota(
+                v_ticket.email_pelapor
+            )
+    );
+
+END;
+$$;
+
+-- 10. Restrict direct function access
+REVOKE ALL ON FUNCTION public.update_ticket_status(
+    UUID, TEXT, TEXT, TEXT, BOOLEAN
+)
+FROM PUBLIC, anon, authenticated, service_role;
+
+GRANT EXECUTE ON FUNCTION public.update_ticket_status(
+    UUID, TEXT, TEXT, TEXT, BOOLEAN
+)
+TO service_role;
+
+COMMIT;
+
+SELECT 'Migration 012 completed' AS status;

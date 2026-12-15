@@ -1,0 +1,105 @@
+
+-- =============================================
+-- HELPDESK UBS VERSION B
+-- Migration 011: Ticket Tracking
+-- =============================================
+
+BEGIN;
+
+CREATE FUNCTION public.track_ticket(
+    p_kode_tiket TEXT,
+    p_token_hash TEXT
+)
+RETURNS JSONB
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+
+    SELECT jsonb_build_object(
+
+        'kode_tiket', p.kode_tiket,
+        'kategori', k.kode,
+        'nama_kategori', k.nama,
+        'judul', p.judul,
+        'deskripsi', p.deskripsi,
+        'urgensi_pelapor', p.urgensi_pelapor,
+        'prioritas', p.prioritas,
+        'estimasi_jam', p.estimasi_jam,
+        'status', p.status,
+        'created_at', p.created_at,
+        'updated_at', p.updated_at,
+        'resolved_at', p.resolved_at,
+
+        'kuota_tersedia',
+            public.get_ticket_quota(
+                p.email_pelapor
+            ),
+
+        -- Public ticket history
+        'riwayat', COALESCE(
+            (
+                SELECT jsonb_agg(
+                    jsonb_build_object(
+                        'status_lama', r.status_lama,
+                        'status_baru', r.status_baru,
+                        'catatan', r.catatan,
+                        'created_at', r.created_at
+                    )
+                    ORDER BY r.created_at, r.id
+                )
+                FROM public.riwayat_tiket r
+                WHERE r.pengaduan_id = p.id
+                AND r.tampil_ke_pelapor = TRUE
+            ),
+            '[]'::JSONB
+        ),
+
+        -- Attachment metadata
+        'lampiran', COALESCE(
+            (
+                SELECT jsonb_agg(
+                    jsonb_build_object(
+                        'id', l.id,
+                        'nama_file', l.nama_file,
+                        'mime_type', l.mime_type,
+                        'ukuran_byte', l.ukuran_byte,
+                        'slot', l.slot,
+                        'storage_path', l.storage_path
+                    )
+                    ORDER BY l.slot
+                )
+                FROM public.lampiran_tiket l
+                WHERE l.pengaduan_id = p.id
+            ),
+            '[]'::JSONB
+        )
+
+    )
+
+    FROM public.pengaduan p
+
+    JOIN public.kategori_pengaduan k
+        ON k.id = p.kategori_id
+
+    WHERE p.kode_tiket = p_kode_tiket
+    AND p.tracking_token_hash = p_token_hash
+    AND p.deleted_at IS NULL;
+
+$$;
+
+-- Restrict function access
+REVOKE ALL ON FUNCTION public.track_ticket(
+    TEXT, TEXT
+)
+FROM PUBLIC, anon, authenticated, service_role;
+
+GRANT EXECUTE ON FUNCTION public.track_ticket(
+    TEXT, TEXT
+)
+TO service_role;
+
+COMMIT;
+
+SELECT 'Migration 011 completed' AS status;

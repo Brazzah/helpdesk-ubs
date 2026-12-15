@@ -1,0 +1,138 @@
+
+-- =============================================
+-- HELPDESK UBS VERSION B
+-- Migration 007: Priority and SLA
+-- =============================================
+
+BEGIN;
+
+-- 1. Automatic priority calculation
+CREATE FUNCTION public.calculate_ticket_priority(
+    p_kategori TEXT,
+    p_urgensi TEXT,
+    p_judul TEXT,
+    p_deskripsi TEXT
+)
+RETURNS TEXT
+LANGUAGE plpgsql
+IMMUTABLE
+SET search_path = ''
+AS $$
+DECLARE
+    v_text TEXT;
+BEGIN
+
+    v_text :=
+        lower(
+            coalesce(p_judul, '')
+            || ' ' ||
+            coalesce(p_deskripsi, '')
+        );
+
+    -- HIGH priority
+    IF p_urgensi = 'high'
+       OR v_text ~
+          '\m(kebakaran|korsleting|darurat|down|terputus|server mati|tidak bisa diakses|tidak dapat diakses)\M'
+    THEN
+        RETURN 'high';
+    END IF;
+
+    -- MEDIUM priority
+    IF p_urgensi = 'medium'
+       OR p_kategori IN (
+           'akademik',
+           'fasilitas',
+           'administrasi'
+       )
+       OR v_text ~
+          '\m(error|gagal|rusak|timeout|terhambat)\M'
+    THEN
+        RETURN 'medium';
+    END IF;
+
+    -- LOW priority
+    RETURN 'low';
+
+END;
+$$;
+
+
+-- 2. Assign priority and SLA before insertion
+CREATE FUNCTION public.assign_ticket_sla()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+    v_kategori TEXT;
+    v_estimasi INTEGER;
+BEGIN
+
+    -- Validate active category
+    SELECT kode
+    INTO v_kategori
+    FROM public.kategori_pengaduan
+    WHERE id = NEW.kategori_id
+    AND aktif = TRUE;
+
+    IF NOT FOUND THEN
+
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3002',
+                MESSAGE = 'INVALID_CATEGORY';
+
+    END IF;
+
+    -- Calculate priority
+    NEW.prioritas :=
+        public.calculate_ticket_priority(
+            v_kategori,
+            NEW.urgensi_pelapor,
+            NEW.judul,
+            NEW.deskripsi
+        );
+
+    -- Read SLA from master configuration
+    SELECT estimasi_jam
+    INTO STRICT v_estimasi
+    FROM public.pengaturan_sla
+    WHERE prioritas = NEW.prioritas;
+
+    NEW.estimasi_jam := v_estimasi;
+
+    RETURN NEW;
+
+END;
+$$;
+
+
+-- 3. Activate automatic SLA trigger
+CREATE TRIGGER trg_assign_ticket_sla
+BEFORE INSERT ON public.pengaduan
+FOR EACH ROW
+EXECUTE FUNCTION public.assign_ticket_sla();
+
+
+-- 4. Restrict function access
+REVOKE ALL ON FUNCTION
+    public.calculate_ticket_priority(
+        TEXT, TEXT, TEXT, TEXT
+    )
+FROM PUBLIC, anon, authenticated, service_role;
+
+REVOKE ALL ON FUNCTION
+    public.assign_ticket_sla()
+FROM PUBLIC, anon, authenticated, service_role;
+
+
+-- 5. Backend function permission
+GRANT EXECUTE ON FUNCTION
+    public.calculate_ticket_priority(
+        TEXT, TEXT, TEXT, TEXT
+    )
+TO service_role;
+
+COMMIT;
+
+SELECT 'Migration 007 completed' AS status;

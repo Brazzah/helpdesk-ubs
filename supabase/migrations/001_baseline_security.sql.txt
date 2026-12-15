@@ -1,0 +1,32 @@
+-- =============================================
+-- HELPDESK UBS VERSION B
+-- Migration 001: Database Security
+-- =============================================
+
+BEGIN;
+
+-- Restrict automatic table privileges
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+IN SCHEMA public
+REVOKE ALL ON TABLES
+FROM anon, authenticated, service_role;
+
+-- Restrict automatic sequence privileges
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+IN SCHEMA public
+REVOKE ALL ON SEQUENCES
+FROM anon, authenticated, service_role;
+
+-- Restrict automatic function privileges
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+IN SCHEMA public
+REVOKE ALL ON FUNCTIONS
+FROM anon, authenticated, service_role;
+
+-- Prevent public execution of new functions
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
+COMMIT;
+
+SELECT 'Migration 001 completed' AS status;

@@ -1,0 +1,73 @@
+-- =============================================
+-- HELPDESK UBS VERSION B
+-- Migration 002: Master Data
+-- =============================================
+
+BEGIN;
+
+-- 1. Master kategori pengaduan
+CREATE TABLE public.kategori_pengaduan (
+    id BIGINT GENERATED ALWAYS AS IDENTITY
+        PRIMARY KEY,
+
+    kode TEXT NOT NULL UNIQUE,
+
+    nama TEXT NOT NULL UNIQUE,
+
+    aktif BOOLEAN NOT NULL DEFAULT TRUE,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 2. Master pengaturan SLA
+CREATE TABLE public.pengaturan_sla (
+    prioritas TEXT PRIMARY KEY
+        CHECK (
+            prioritas IN ('high', 'medium', 'low')
+        ),
+
+    estimasi_jam INTEGER NOT NULL
+        CHECK (estimasi_jam > 0),
+
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 3. Data kategori awal
+INSERT INTO public.kategori_pengaduan
+    (kode, nama)
+VALUES
+    ('akademik', 'Akademik & SIAKAD'),
+    ('fasilitas', 'Fasilitas & IT Kampus'),
+    ('administrasi', 'Administrasi & Keuangan'),
+    ('perpustakaan', 'Layanan Perpustakaan');
+
+-- 4. Data SLA awal
+INSERT INTO public.pengaturan_sla
+    (prioritas, estimasi_jam)
+VALUES
+    ('high', 2),
+    ('medium', 12),
+    ('low', 24);
+
+-- 5. Enable Row Level Security
+ALTER TABLE public.kategori_pengaduan
+ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.pengaturan_sla
+ENABLE ROW LEVEL SECURITY;
+
+-- 6. Restrict public access
+REVOKE ALL ON TABLE
+    public.kategori_pengaduan,
+    public.pengaturan_sla
+FROM PUBLIC, anon, authenticated, service_role;
+
+-- 7. Backend read access
+GRANT SELECT ON TABLE
+    public.kategori_pengaduan,
+    public.pengaturan_sla
+TO service_role;
+
+COMMIT;
+
+SELECT 'Migration 002 completed' AS status;

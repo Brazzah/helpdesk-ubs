@@ -1,0 +1,142 @@
+
+-- =============================================
+-- HELPDESK UBS VERSION B
+-- Migration 014: Soft Delete Management
+-- =============================================
+
+BEGIN;
+
+-- 1. Record administrator responsible for deletion
+ALTER TABLE public.pengaduan
+ADD COLUMN deleted_by UUID
+REFERENCES auth.users(id)
+ON DELETE SET NULL;
+
+
+-- 2. Soft delete function
+CREATE FUNCTION public.soft_delete_ticket(
+    p_actor_id UUID,
+    p_kode_tiket TEXT,
+    p_alasan TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_actor public.profiles%ROWTYPE;
+    v_ticket public.pengaduan%ROWTYPE;
+    v_alasan TEXT;
+BEGIN
+
+    -- Verify active administrator
+    SELECT *
+    INTO v_actor
+    FROM public.profiles
+    WHERE id = p_actor_id
+    AND aktif = TRUE
+    AND role = 'admin'
+    FOR SHARE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3007',
+                MESSAGE = 'ADMIN_ACCESS_REQUIRED';
+    END IF;
+
+    -- Validate deletion reason
+    v_alasan := btrim(p_alasan);
+
+    IF v_alasan IS NULL
+       OR char_length(v_alasan)
+          NOT BETWEEN 3 AND 500
+    THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3003',
+                MESSAGE = 'INVALID_DELETE_REASON';
+    END IF;
+
+    -- Lock target ticket
+    SELECT *
+    INTO v_ticket
+    FROM public.pengaduan
+    WHERE kode_tiket = p_kode_tiket
+    AND deleted_at IS NULL
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3009',
+                MESSAGE = 'TICKET_NOT_FOUND';
+    END IF;
+
+    -- Only resolved tickets can be deleted
+    IF v_ticket.status <> 'resolved' THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3010',
+                MESSAGE = 'TICKET_NOT_RESOLVED';
+    END IF;
+
+    -- Soft delete ticket
+    UPDATE public.pengaduan
+    SET
+        deleted_at = clock_timestamp(),
+        deleted_by = p_actor_id,
+        updated_at = clock_timestamp()
+    WHERE id = v_ticket.id
+    RETURNING *
+    INTO v_ticket;
+
+    -- Save internal audit history
+    INSERT INTO public.riwayat_tiket (
+        pengaduan_id,
+        status_lama,
+        status_baru,
+        catatan,
+        tampil_ke_pelapor,
+        petugas_id,
+        created_at
+    )
+    VALUES (
+        v_ticket.id,
+        'resolved',
+        'resolved',
+        'Soft delete: ' || v_alasan,
+        FALSE,
+        p_actor_id,
+        clock_timestamp()
+    );
+
+    RETURN jsonb_build_object(
+        'kode_tiket', v_ticket.kode_tiket,
+        'deleted', TRUE,
+        'deleted_at', v_ticket.deleted_at,
+        'kuota_tersedia',
+            public.get_ticket_quota(
+                v_ticket.email_pelapor
+            )
+    );
+
+END;
+$$;
+
+
+-- 3. Restrict permissions
+REVOKE ALL ON FUNCTION public.soft_delete_ticket(
+    UUID, TEXT, TEXT
+)
+FROM PUBLIC, anon, authenticated, service_role;
+
+GRANT EXECUTE ON FUNCTION public.soft_delete_ticket(
+    UUID, TEXT, TEXT
+)
+TO service_role;
+
+COMMIT;
+
+SELECT 'Migration 014 completed' AS status;

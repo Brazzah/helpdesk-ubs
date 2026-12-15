@@ -1,0 +1,12 @@
+SELECT
+    p.identitas,
+    p.nama,
+    p.role,
+    p.aktif,
+    u.email,
+    u.email_confirmed_at IS NOT NULL
+        AS email_terkonfirmasi
+FROM public.profiles p
+JOIN auth.users u
+    ON u.id = p.id
+WHERE p.identitas = 'ADM-0001';
