@@ -1,0 +1,381 @@
+
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+const clientOptions = {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+  },
+};
+
+const adminClient = createClient(
+  supabaseUrl,
+  serviceKey,
+  clientOptions,
+);
+
+const authClient = createClient(
+  supabaseUrl,
+  anonKey,
+  clientOptions,
+);
+
+const storage = adminClient.storage.from(
+  "lampiran-pengaduan",
+);
+
+function response(data: object, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+function fail(message: string, status: number) {
+  return response({
+    success: false,
+    message,
+  }, status);
+}
+
+function databaseError(error: any) {
+
+  switch (error.code) {
+
+    case "P3001":
+      return fail(
+        "Kuota pelapor penuh. Tiket tidak dapat dibuka kembali.",
+        409,
+      );
+
+    case "P3002":
+    case "P3003":
+    case "22P02":
+    case "22007":
+    case "22008":
+      return fail("Data atau filter tidak valid.", 400);
+
+    case "P3007":
+      return fail("Hak akses tidak mencukupi.", 403);
+
+    case "P3008":
+      return fail("Perubahan status tidak diizinkan.", 409);
+
+    case "P3009":
+      return fail("Pengaduan tidak ditemukan.", 404);
+
+    case "P3010":
+      return fail(
+        "Hanya tiket selesai yang dapat dihapus.",
+        409,
+      );
+
+    default:
+      console.error("manage-tickets database error:", error.code);
+      return fail("Terjadi kesalahan pada server.", 500);
+  }
+}
+
+Deno.serve(async (req) => {
+
+  if (req.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders,
+    });
+  }
+
+  if (req.method !== "POST") {
+    return fail("Method tidak diizinkan.", 405);
+  }
+
+  try {
+
+    // 1. Verify user access token
+    const authorization =
+      req.headers.get("Authorization") || "";
+
+    const match = authorization.match(
+      /^Bearer\s+(\S+)$/i,
+    );
+
+    if (!match) {
+      return fail("Login diperlukan.", 401);
+    }
+
+    const token = match[1];
+
+    const {
+      data: authData,
+      error: authError,
+    } = await authClient.auth.getUser(token);
+
+    if (authError || !authData.user) {
+      return fail(
+        "Session tidak valid atau telah kedaluwarsa.",
+        401,
+      );
+    }
+
+    if (!authData.user.email_confirmed_at) {
+      return fail("Akun belum terkonfirmasi.", 403);
+    }
+
+    // 2. Verify management profile
+    const { data: actor, error: profileError } =
+      await adminClient
+        .from("profiles")
+        .select("id, identitas, nama, role, aktif")
+        .eq("id", authData.user.id)
+        .maybeSingle();
+
+    if (profileError) throw profileError;
+
+    if (
+      !actor ||
+      !actor.aktif ||
+      !["admin", "petugas"].includes(actor.role)
+    ) {
+      return fail("Akses manajemen ditolak.", 403);
+    }
+
+    // 3. Parse JSON body
+    let body;
+
+    try {
+      body = await req.json();
+    } catch {
+      return fail("Format JSON tidak valid.", 400);
+    }
+
+    if (
+      !body ||
+      typeof body.action !== "string"
+    ) {
+      return fail("Action wajib diisi.", 400);
+    }
+
+    const action = body.action;
+
+    // 4. LIST: Search, filter, pagination
+    if (action === "list") {
+
+      const optionalFields = [
+        "search",
+        "status",
+        "prioritas",
+        "kategori",
+        "dari",
+        "sampai",
+        "sort",
+      ];
+
+      for (const field of optionalFields) {
+
+        if (
+          body[field] != null &&
+          typeof body[field] !== "string"
+        ) {
+          return fail("Format filter tidak valid.", 400);
+        }
+      }
+
+      const limit = body.limit ?? 20;
+      const offset = body.offset ?? 0;
+
+      if (
+        !Number.isInteger(limit) ||
+        limit < 1 || limit > 100 ||
+        !Number.isInteger(offset) ||
+        offset < 0 || offset > 1000000
+      ) {
+        return fail("Pagination tidak valid.", 400);
+      }
+
+      const { data, error } = await adminClient.rpc(
+        "list_tickets",
+        {
+          p_actor_id: actor.id,
+          p_search: body.search?.trim() || null,
+          p_status: body.status || null,
+          p_prioritas: body.prioritas || null,
+          p_kategori: body.kategori || null,
+          p_dari: body.dari || null,
+          p_sampai: body.sampai || null,
+          p_sort: body.sort ?? "newest",
+          p_limit: limit,
+          p_offset: offset,
+        },
+      );
+
+      if (error) return databaseError(error);
+
+      return response({
+        success: true,
+        ...data,
+      });
+    }
+
+    // 5. Validate action
+    if (
+      !["detail", "update-status", "delete"]
+        .includes(action)
+    ) {
+      return fail("Action tidak dikenali.", 400);
+    }
+
+    // 6. Validate ticket number
+    const nomor =
+      typeof body.nomor === "string"
+        ? body.nomor.trim().toUpperCase()
+        : "";
+
+    if (!/^UBS-[0-9A-F]{12}$/.test(nomor)) {
+      return fail("Nomor tiket tidak valid.", 400);
+    }
+
+    // 7. DETAIL: Ticket, history, photos
+    if (action === "detail") {
+
+      const { data: ticket, error } =
+        await adminClient.rpc(
+          "get_ticket_detail",
+          {
+            p_actor_id: actor.id,
+            p_kode_tiket: nomor,
+          },
+        );
+
+      if (error) return databaseError(error);
+
+      const attachments = [];
+
+      for (const item of ticket.lampiran ?? []) {
+
+        const {
+          storage_path,
+          ...metadata
+        } = item;
+
+        const { data, error } =
+          await storage.createSignedUrl(
+            storage_path,
+            300,
+          );
+
+        attachments.push({
+          ...metadata,
+          url: error ? null : data?.signedUrl ?? null,
+          tersedia: !error && Boolean(data?.signedUrl),
+          expires_in: error || !data?.signedUrl
+            ? null
+            : 300,
+        });
+
+      }
+
+      return response({
+        success: true,
+        tiket: {
+          ...ticket,
+          lampiran: attachments,
+        },
+      });
+    }
+
+    // 8. UPDATE STATUS
+    if (action === "update-status") {
+
+      if (
+        typeof body.status !== "string" ||
+        (
+          body.catatan != null &&
+          typeof body.catatan !== "string"
+        ) ||
+        typeof body.tampil_ke_pelapor !== "boolean"
+      ) {
+        return fail("Data perubahan tidak valid.", 400);
+      }
+
+      const { data, error } =
+        await adminClient.rpc(
+          "update_ticket_status",
+          {
+            p_actor_id: actor.id,
+            p_kode_tiket: nomor,
+            p_status_baru: body.status,
+            p_catatan: body.catatan ?? null,
+            p_tampil_ke_pelapor:
+              body.tampil_ke_pelapor,
+          },
+        );
+
+      if (error) return databaseError(error);
+
+      return response({
+        success: true,
+        message: "Pengaduan berhasil diperbarui.",
+        tiket: data,
+      });
+    }
+
+    // 9. DELETE: Administrator only
+    if (action === "delete") {
+
+      if (actor.role !== "admin") {
+        return fail(
+          "Hanya administrator yang dapat menghapus tiket.",
+          403,
+        );
+      }
+
+      if (typeof body.alasan !== "string") {
+        return fail("Alasan penghapusan wajib diisi.", 400);
+      }
+
+      const { data, error } =
+        await adminClient.rpc(
+          "soft_delete_ticket",
+          {
+            p_actor_id: actor.id,
+            p_kode_tiket: nomor,
+            p_alasan: body.alasan,
+          },
+        );
+
+      if (error) return databaseError(error);
+
+      return response({
+        success: true,
+        message: "Pengaduan berhasil dihapus.",
+        tiket: data,
+      });
+    }
+
+    return fail("Action tidak dikenali.", 400);
+
+  } catch {
+
+    console.error("manage-tickets: internal error");
+
+    return fail(
+      "Terjadi kesalahan pada server.",
+      500,
+    );
+  }
+});
