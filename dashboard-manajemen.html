@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+
+<html class="ubs-auth-pending" lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Dashboard Admin | HelpDesk UBS</title>
+<meta content="web_dashboard" name="shell-type"/>
+<style>
+      @layer base {
+        html,
+        body {
+          margin: 0;
+          padding: 0;
+        }
+        body {
+          overscroll-behavior: none;
+        }
+        main > :first-child {
+          margin-top: 0 !important;
+        }
+        main > :last-child {
+          margin-bottom: 0 !important;
+        }
+      }
+      ::-webkit-scrollbar {
+        display: none;
+      }
+    </style>
+<link href="assets/img/favicon.png" rel="icon" type="image/png"/>
+<link href="css/fonts.css" rel="stylesheet"/>
+<link href="css/style.css" rel="stylesheet"/>
+<link href="css/tailwind-dashboard.css" rel="stylesheet"/>
+<style>html.ubs-auth-pending body { visibility: hidden !important; }</style>
+<script src="js/supabase-config.js"></script>
+<script src="js/helpdesk-api.js"></script>
+<script src="js/management-guard.js"></script>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased">
+
+<nav aria-label="Navigasi Admin" class="fixed bottom-6 left-1/2 z-50 flex w-max -translate-x-1/2 items-center justify-center gap-space-xs rounded-full bg-primary px-space-sm py-space-xs shadow-lg">
+<a aria-current="page" aria-label="Dashboard" class="flex shrink-0 items-center gap-1 rounded-full px-1.5 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-primary sm:gap-2 sm:px-4 sm:text-sm bg-primary-fixed font-semibold text-on-primary-fixed" data-path="dashboard-manajemen" href="dashboard-manajemen.html">
+<span aria-hidden="true" class="material-symbols-outlined shrink-0 text-[18px] sm:text-[20px]">grid_view</span>
+<span>Dashboard</span>
+</a>
+<a aria-label="Antrean Prioritas" class="flex shrink-0 items-center gap-1 rounded-full px-1.5 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-primary sm:gap-2 sm:px-4 sm:text-sm text-on-primary hover:bg-primary-container hover:text-on-primary-container" data-path="antrean-prioritas" href="antrean-prioritas.html">
+<span aria-hidden="true" class="material-symbols-outlined shrink-0 text-[18px] sm:text-[20px]">priority_high</span>
+<span class="sm:hidden">Antrean</span>
+<span class="hidden sm:inline">Antrean Prioritas</span>
+</a>
+<a aria-label="Direktori Tiket" class="flex shrink-0 items-center gap-1 rounded-full px-1.5 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-primary sm:gap-2 sm:px-4 sm:text-sm text-on-primary hover:bg-primary-container hover:text-on-primary-container" data-path="direktori-tiket" href="direktori-tiket.html">
+<span aria-hidden="true" class="material-symbols-outlined shrink-0 text-[18px] sm:text-[20px]">confirmation_number</span>
+<span class="sm:hidden">Direktori</span>
+<span class="hidden sm:inline">Direktori Tiket</span>
+</a>
+</nav>
+<div>
+<header class="fixed top-0 left-0 right-0 h-16 bg-[#EFF2FC] shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between gap-space-sm px-3 sm:px-margin">
+<div class="flex min-w-0 flex-1 items-center gap-space-sm sm:gap-space-md">
+<div class="flex shrink-0 items-center gap-space-sm">
+<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-outline-variant/50 bg-white p-1">
+<img alt="HelpDesk UBS" class="h-full w-full object-contain" src="assets/img/logo-helpdesk-ubs.png"/>
+</div>
+<div aria-hidden="true" class="hidden flex-col sm:flex">
+<span class="text-base font-semibold leading-tight tracking-tight text-on-surface">HelpDesk UBS</span>
+<span class="text-[11px] font-semibold uppercase leading-tight tracking-wide text-on-surface-variant">Universitas Bani Saleh</span>
+</div>
+</div>
+<div class="hidden">
+<span class="material-symbols-outlined text-outline text-[18px]">search</span><input class="bg-transparent border-0 outline-none w-full font-body-sm text-body-sm text-on-surface placeholder:text-outline" id="top-admin-search" name="admin_search" placeholder="Cari tiket, NIM mahasiswa, atau unit..." type="text"/>
+</div>
+</div>
+<div class="relative flex shrink-0 items-center gap-space-sm sm:gap-space-lg" id="admin-topbar-controls">
+<!-- Admin Notifications Popover -->
+
+<!-- Admin Help Popover -->
+<div class="relative">
+<button aria-controls="admin-popover-help" aria-label="Bantuan" class="admin-header-action" onclick="toggleAdminPopover('admin-popover-help')" type="button">
+<span class="material-symbols-outlined text-[20px]">help_outline</span>
+</button>
+<div class="hidden absolute right-0 mt-2 w-80 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/40 p-space-md z-50 text-left" id="admin-popover-help">
+<div class="flex items-center justify-between pb-2 mb-2 border-b border-surface-container">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Panduan Petugas Triase</span>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-surface-container text-primary">SOP v2.4</span>
+</div>
+<div class="space-y-2 text-body-sm text-on-surface-variant">
+<div class="p-2 rounded-lg bg-surface-container-low">
+<p class="font-semibold text-on-surface">Target Penanganan</p>
+<p>Tinggi: 2 jam · Sedang: 12 jam · Rendah: 24 jam</p>
+</div>
+
+</div>
+</div>
+</div>
+<div class="h-6 w-[1px] bg-outline-variant"></div>
+<!-- Admin Profile Popover -->
+<div class="relative flex items-center gap-space-sm">
+<div class="flex flex-col text-right">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold leading-tight" data-admin-name="">Memuat profil...</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant leading-tight" data-admin-unit="">Manajemen Helpdesk</span>
+</div>
+<button aria-controls="admin-popover-profile" aria-expanded="false" aria-label="Menu profil admin" class="admin-header-action shrink-0 rounded-full" onclick="toggleAdminPopover('admin-popover-profile')" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">person</span>
+</button>
+<div class="hidden absolute right-0 mt-2 w-64 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/40 overflow-hidden z-50 text-left" id="admin-popover-profile">
+<div class="p-space-md bg-surface-container-low border-b border-surface-container">
+<p class="font-label-lg text-label-lg text-on-surface font-bold truncate" data-admin-name="">Memuat profil...</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate" data-admin-unit="">Manajemen Helpdesk</p>
+</div>
+<div class="p-1.5 flex flex-col text-body-sm">
+
+
+
+<div class="my-1 border-t border-surface-container"></div>
+<button class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-error hover:bg-error-container/30 transition-colors text-left font-semibold" onclick="HelpdeskAPI.logout()" type="button">
+<span class="material-symbols-outlined text-[18px]">logout</span>
+<span>Logout</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</header>
+<main class="relative mx-auto min-h-screen w-full max-w-[1440px] bg-surface px-space-lg pt-24 pb-24 lg:px-space-xl">
+<div class="flex flex-col w-full gap-space-xl">
+<section aria-labelledby="admin-page-title" class="flex flex-col justify-between gap-space-md lg:flex-row lg:items-end">
+<div class="flex min-w-0 flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm font-semibold uppercase tracking-widest text-primary">
+<span aria-hidden="true" class="h-1.5 w-1.5 shrink-0 rounded-full bg-primary"></span>
+<span>Konsol TI &amp; Operasional</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg-mobile font-semibold tracking-tight text-on-surface sm:text-headline-lg" id="admin-page-title">
+                Dashboard Manajemen Pengaduan
+              </h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Pantau pengaduan dan target penanganan HelpDesk UBS dari database.</p>
+</div>
+<div class="flex shrink-0 flex-wrap items-center gap-space-sm"><button class="inline-flex items-center gap-space-xs rounded-xl bg-primary text-on-primary px-space-md py-space-sm font-label-lg text-label-lg" id="dashboard-refresh" type="button"><span class="material-symbols-outlined text-[18px]">refresh</span><span>Perbarui Data</span></button></div>
+</section><p aria-live="polite" class="text-body-sm text-on-surface-variant" id="dashboard-status" role="status">Memuat data dari Supabase...</p>
+<!-- Kartu Metrik Utama -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-md">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between relative overflow-hidden group admin-hover-card">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Total Aduan</span>
+<span class="font-display-lg text-display-lg text-on-surface mt-1 font-bold leading-none" id="metric-total">—</span>
+</div>
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">inbox</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-space-md pt-space-xs"><span class="font-body-sm text-body-sm text-on-surface-variant" id="metric-sub-total">Semua tiket yang tidak dihapus</span><span class="font-body-sm text-body-sm text-outline font-mono" id="metric-pct-total">—</span></div>
+<div class="w-full bg-surface-container h-1 rounded-full mt-2 overflow-hidden">
+<div class="bg-primary h-full rounded-full" id="metric-bar-total" style="width:0%"></div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between relative overflow-hidden group admin-hover-card">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Tiket Aktif</span>
+<span class="font-display-lg text-display-lg text-on-surface mt-1 font-bold leading-none" id="metric-aktif">—</span>
+</div>
+<div class="w-10 h-10 rounded-xl bg-secondary-container/40 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[22px]">pending_actions</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-space-md pt-space-xs"><span class="font-body-sm text-body-sm text-on-surface-variant" id="metric-sub-aktif">Menunggu penanganan</span><span class="font-body-sm text-body-sm text-outline font-mono" id="metric-pct-aktif">—</span></div>
+<div class="w-full bg-surface-container h-1 rounded-full mt-2 overflow-hidden">
+<div class="bg-secondary h-full rounded-full" id="metric-bar-aktif" style="width:0%"></div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between relative overflow-hidden group admin-hover-card">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Tiket Selesai</span>
+<span class="font-display-lg text-display-lg text-on-surface mt-1 font-bold leading-none" id="metric-resolved">—</span>
+</div>
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">verified</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-space-md pt-space-xs"><span class="font-body-sm text-body-sm text-on-surface-variant" id="metric-sub-resolved">Pengaduan telah diselesaikan</span><span class="font-body-sm text-body-sm text-outline font-mono" id="metric-pct-resolved">—</span></div>
+<div class="w-full bg-surface-container h-1 rounded-full mt-2 overflow-hidden">
+<div class="bg-primary h-full rounded-full" id="metric-bar-resolved" style="width:0%"></div>
+</div>
+</div>
+</div>
+<!-- Bagian Tengah: Visualisasi Analitik -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-md">
+<!-- Grafik Tren Pengaduan Mingguan (Masuk vs Selesai) -->
+<div class="lg:col-span-7 bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between admin-hover-card">
+<div class="flex flex-wrap items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[20px]">bar_chart</span><div class="flex flex-col"><h2 class="font-headline-sm text-headline-sm text-on-surface">Distribusi Status Pengaduan</h2><span class="font-body-sm text-body-sm text-on-surface-variant">Seluruh tiket yang tidak dihapus</span></div></div></div>
+
+<div class="flex flex-col gap-space-md py-space-md" id="status-distribution"><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-sm"><span class="font-semibold text-on-surface">Diterima</span><span class="text-on-surface-variant font-mono" id="count-open">—</span></div><div class="w-full bg-surface-container h-2 rounded-full overflow-hidden"><div class="bg-secondary h-full rounded-full" id="bar-open" style="width:0%"></div></div></div><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-sm"><span class="font-semibold text-on-surface">Sedang Diproses</span><span class="text-on-surface-variant font-mono" id="count-in_progress">—</span></div><div class="w-full bg-surface-container h-2 rounded-full overflow-hidden"><div class="bg-primary h-full rounded-full" id="bar-in_progress" style="width:0%"></div></div></div><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-sm"><span class="font-semibold text-on-surface">Menunggu Konfirmasi</span><span class="text-on-surface-variant font-mono" id="count-waiting_confirmation">—</span></div><div class="w-full bg-surface-container h-2 rounded-full overflow-hidden"><div class="bg-tertiary h-full rounded-full" id="bar-waiting_confirmation" style="width:0%"></div></div></div><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-sm"><span class="font-semibold text-on-surface">Selesai</span><span class="text-on-surface-variant font-mono" id="count-resolved">—</span></div><div class="w-full bg-surface-container h-2 rounded-full overflow-hidden"><div class="bg-primary h-full rounded-full" id="bar-resolved" style="width:0%"></div></div></div></div></div>
+<!-- Panel Distribusi Beban Kerja Unit -->
+<div class="lg:col-span-5 bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between admin-hover-card">
+<div class="flex items-center justify-between pb-space-sm border-b border-surface-container"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[20px]">priority_high</span><div class="flex flex-col"><h2 class="font-headline-sm text-headline-sm text-on-surface">Pemantauan SLA dan Prioritas</h2><span class="font-body-sm text-body-sm text-on-surface-variant">Fokus penanganan tiket aktif</span></div></div></div>
+
+
+<div class="flex flex-col gap-space-md py-space-md" id="sla-overview"><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-sm"><span class="font-semibold text-on-surface">Prioritas tinggi aktif</span><span class="text-on-surface-variant font-mono" id="count-high_aktif">—</span></div><div class="w-full bg-surface-container h-2 rounded-full overflow-hidden"><div class="bg-error h-full rounded-full" id="bar-high_aktif" style="width:0%"></div></div></div><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-sm"><span class="font-semibold text-on-surface">Tiket aktif melewati SLA</span><span class="text-on-surface-variant font-mono" id="count-sla_terlampaui">—</span></div><div class="w-full bg-surface-container h-2 rounded-full overflow-hidden"><div class="bg-error h-full rounded-full" id="bar-sla_terlampaui" style="width:0%"></div></div></div><p class="text-body-sm text-on-surface-variant">Persentase dihitung dari jumlah tiket aktif. Target SLA: tinggi 2 jam, sedang 12 jam, rendah 24 jam.</p></div></div>
+</div>
+<!-- Bagian Bawah: Ringkasan Aktivitas Tiket -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col admin-hover-card">
+<div class="px-space-md py-space-sm bg-surface-container-low flex items-center justify-between border-b border-surface-container">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">history</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Pengaduan Terbaru</h2>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Maksimal 5 tiket terbaru</span>
+</div>
+<div class="divide-y divide-surface-container" id="dashboard-recent"><p class="p-space-md text-body-sm text-on-surface-variant">Memuat pengaduan...</p></div>
+</div>
+</div>
+<footer class="mt-space-lg border-t border-outline-variant/40 pt-space-sm text-center font-label-sm text-label-sm text-on-surface-variant">
+<p>© 2026 Kelompok 4 • Hak Cipta Dilindungi Dosen</p>
+</footer>
+</main>
+</div>
+<!-- Admin Popover Modals -->
+
+
+<script>
+function toggleAdminPopover(id) {
+  for (const pid of ["admin-popover-help", "admin-popover-profile"]) {
+    const el = document.getElementById(pid);
+    const open = pid === id && el.classList.contains("hidden");
+    el.classList.toggle("hidden", !open);
+    const button = document.querySelector('[aria-controls="' + pid + '"]');
+    if (button) button.setAttribute("aria-expanded", String(open));
+  }
+}
+document.addEventListener("click", e => {
+  const controls = document.getElementById("admin-topbar-controls");
+  if (controls && !controls.contains(e.target)) toggleAdminPopover("");
+});
+</script>
+<script src="js/dashboard-live.js"></script>
+</body>
+</html>

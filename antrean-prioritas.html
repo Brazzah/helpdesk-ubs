@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+
+<html class="ubs-auth-pending" data-transover-options-loaded="true" lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Antrean Prioritas | HelpDesk UBS</title>
+<meta content="web_dashboard" name="shell-type"/>
+<style>
+      @layer base {
+        html,
+        body {
+          margin: 0;
+          padding: 0;
+        }
+        body {
+          overscroll-behavior: none;
+        }
+        main > :first-child {
+          margin-top: 0 !important;
+        }
+        main > :last-child {
+          margin-bottom: 0 !important;
+        }
+      }
+      ::-webkit-scrollbar {
+        display: none;
+      }
+    </style>
+<link href="assets/img/favicon.png" rel="icon" type="image/png"/>
+<link href="css/fonts.css" rel="stylesheet"/>
+<link href="css/style.css" rel="stylesheet"/>
+<link href="css/tailwind-admin.css" rel="stylesheet"/>
+<style>html.ubs-auth-pending body { visibility: hidden !important; }</style>
+<script src="js/supabase-config.js"></script>
+<script src="js/helpdesk-api.js"></script>
+<script src="js/management-guard.js"></script>
+<link href="css/directory-live.css" rel="stylesheet"/><link href="css/queue-live.css" rel="stylesheet"/><link href="css/ticket-actions.css" rel="stylesheet"/></head>
+<body class="bg-surface font-body-md text-on-surface antialiased">
+<nav aria-label="Navigasi Admin" class="fixed bottom-6 left-1/2 z-50 flex w-max -translate-x-1/2 items-center justify-center gap-space-xs rounded-full bg-primary px-space-sm py-space-xs shadow-lg">
+<a aria-label="Dashboard" class="flex shrink-0 items-center gap-1 rounded-full px-1.5 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-primary sm:gap-2 sm:px-4 sm:text-sm text-on-primary hover:bg-primary-container hover:text-on-primary-container" data-path="dashboard-manajemen" href="dashboard-manajemen.html">
+<span aria-hidden="true" class="material-symbols-outlined shrink-0 text-[18px] sm:text-[20px]">grid_view</span>
+<span>Dashboard</span>
+</a>
+<a aria-current="page" aria-label="Antrean Prioritas" class="flex shrink-0 items-center gap-1 rounded-full px-1.5 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-primary sm:gap-2 sm:px-4 sm:text-sm bg-primary-fixed font-semibold text-on-primary-fixed" data-path="antrean-prioritas" href="antrean-prioritas.html">
+<span aria-hidden="true" class="material-symbols-outlined shrink-0 text-[18px] sm:text-[20px]">priority_high</span>
+<span class="sm:hidden">Antrean</span>
+<span class="hidden sm:inline">Antrean Prioritas</span>
+</a>
+<a aria-label="Direktori Tiket" class="flex shrink-0 items-center gap-1 rounded-full px-1.5 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-primary sm:gap-2 sm:px-4 sm:text-sm text-on-primary hover:bg-primary-container hover:text-on-primary-container" data-path="direktori-tiket" href="direktori-tiket.html">
+<span aria-hidden="true" class="material-symbols-outlined shrink-0 text-[18px] sm:text-[20px]">confirmation_number</span>
+<span class="sm:hidden">Direktori</span>
+<span class="hidden sm:inline">Direktori Tiket</span>
+</a>
+</nav>
+<div>
+<header class="fixed top-0 left-0 right-0 h-16 bg-[#EFF2FC] shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between gap-space-sm px-3 sm:px-margin">
+<div class="flex min-w-0 flex-1 items-center gap-space-sm sm:gap-space-md">
+<div class="flex shrink-0 items-center gap-space-sm">
+<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-outline-variant/50 bg-white p-1">
+<img alt="HelpDesk UBS" class="h-full w-full object-contain" src="assets/img/logo-helpdesk-ubs.png"/>
+</div>
+<div aria-hidden="true" class="hidden flex-col sm:flex">
+<span class="text-base font-semibold leading-tight tracking-tight text-on-surface">HelpDesk UBS</span>
+<span class="text-[11px] font-semibold uppercase leading-tight tracking-wide text-on-surface-variant">Universitas Bani Saleh</span>
+</div>
+</div>
+<div class="hidden">
+<span class="material-symbols-outlined text-outline text-[18px]">search</span><input class="bg-transparent border-0 outline-none w-full font-body-sm text-body-sm text-on-surface placeholder:text-outline" id="top-admin-search" name="admin_search" placeholder="Cari nomor tiket, judul, atau email..." type="text"/>
+</div>
+</div>
+<div class="relative flex shrink-0 items-center gap-space-sm sm:gap-space-lg" id="admin-topbar-controls">
+<!-- Admin Notifications Popover -->
+<!-- Admin Help Popover -->
+<div class="relative">
+<button aria-controls="admin-popover-help" aria-label="Bantuan" class="admin-header-action" onclick="toggleAdminPopover('admin-popover-help')" type="button">
+<span class="material-symbols-outlined text-[20px]">help_outline</span>
+</button>
+<div class="hidden absolute right-0 mt-2 w-80 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/40 p-space-md z-50 text-left" id="admin-popover-help">
+<div class="flex items-center justify-between pb-2 mb-2 border-b border-surface-container">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Panduan Petugas Triase</span>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-surface-container text-primary">SOP v2.4</span>
+</div>
+<div class="space-y-2 text-body-sm text-on-surface-variant">
+<div class="p-2 rounded-lg bg-surface-container-low">
+<p class="font-semibold text-on-surface">Target Penanganan</p>
+<p>Tinggi: 2 jam · Sedang: 12 jam · Rendah: 24 jam</p>
+</div>
+</div>
+</div>
+</div>
+<div class="h-6 w-[1px] bg-outline-variant"></div>
+<!-- Admin Profile Popover -->
+<div class="relative flex items-center gap-space-sm">
+<div class="flex flex-col text-right">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold leading-tight" data-admin-name="">Memuat profil...</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant leading-tight" data-admin-unit="">Manajemen Helpdesk</span>
+</div>
+<button aria-controls="admin-popover-profile" aria-expanded="false" aria-label="Menu profil admin" class="admin-header-action shrink-0 rounded-full" onclick="toggleAdminPopover('admin-popover-profile')" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">person</span>
+</button>
+<div class="hidden absolute right-0 mt-2 w-64 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/40 overflow-hidden z-50 text-left" id="admin-popover-profile">
+<div class="p-space-md bg-surface-container-low border-b border-surface-container">
+<p class="font-label-lg text-label-lg text-on-surface font-bold truncate" data-admin-name="">Memuat profil...</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate" data-admin-unit="">Manajemen Helpdesk</p>
+</div>
+<div class="p-1.5 flex flex-col text-body-sm">
+<div class="my-1 border-t border-surface-container"></div>
+<button class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-error hover:bg-error-container/30 transition-colors text-left font-semibold" onclick="HelpdeskAPI.logout()" type="button">
+<span class="material-symbols-outlined text-[18px]">logout</span>
+<span>Logout</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</header>
+<main class="relative mx-auto min-h-screen w-full max-w-[1440px] bg-surface px-space-lg pt-24 pb-24 lg:px-space-xl"><div class="flex flex-col w-full gap-space-xl">
+<section aria-labelledby="admin-page-title" class="flex flex-col justify-between gap-space-md lg:flex-row lg:items-end"><div class="flex min-w-0 flex-col gap-space-xs"><div class="flex items-center gap-space-xs font-label-sm text-label-sm font-semibold uppercase tracking-widest text-primary"><span aria-hidden="true" class="h-1.5 w-1.5 shrink-0 rounded-full bg-primary"></span>Triase Pengaduan</div><h1 class="font-headline-lg text-headline-lg-mobile font-semibold tracking-tight text-on-surface sm:text-headline-lg" id="admin-page-title">Antrean Prioritas</h1><p class="font-body-md text-body-md text-on-surface-variant">Tinjau tiket aktif berdasarkan prioritas dan urutan waktu masuk.</p></div><button class="ubs-directory-button" id="queue-refresh" type="button">Perbarui Data</button></section>
+<section aria-label="Statistik seluruh tiket aktif" class="ubs-queue-metrics">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm admin-hover-card"><div class="ubs-queue-top"><div><p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Tiket aktif</p><p class="ubs-queue-number" id="queue-active">—</p></div><span aria-hidden="true" class="material-symbols-outlined ubs-queue-icon">inbox</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Semua prioritas</p></div><div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm admin-hover-card"><div class="ubs-queue-top"><div><p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Prioritas tinggi aktif</p><p class="ubs-queue-number" id="queue-high">—</p></div><span aria-hidden="true" class="material-symbols-outlined ubs-queue-icon">priority_high</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Didahulukan dalam antrean</p></div><div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm admin-hover-card"><div class="ubs-queue-top"><div><p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Melewati SLA</p><p class="ubs-queue-number" id="queue-overdue">—</p></div><span aria-hidden="true" class="material-symbols-outlined ubs-queue-icon">timer</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Tiket aktif yang terlambat</p></div></section>
+<section class="flex flex-col gap-space-md"><div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm"><div class="ubs-queue-top"><div aria-label="Filter prioritas" class="ubs-queue-tabs" id="filterTabs"><button aria-pressed="true" class="filter-tab px-space-md py-space-xs rounded-lg font-label-md text-label-md" data-filter="all" type="button">Semua prioritas</button><button aria-pressed="false" class="filter-tab px-space-md py-space-xs rounded-lg font-label-md text-label-md" data-filter="high" type="button">Tinggi</button><button aria-pressed="false" class="filter-tab px-space-md py-space-xs rounded-lg font-label-md text-label-md" data-filter="medium" type="button">Sedang</button><button aria-pressed="false" class="filter-tab px-space-md py-space-xs rounded-lg font-label-md text-label-md" data-filter="low" type="button">Rendah</button></div><span class="font-label-sm text-label-sm text-on-surface-variant">High → Medium → Low · FIFO</span></div><p aria-live="polite" class="text-body-sm text-on-surface-variant" id="queue-status" role="status">Memuat data Supabase...</p><p id="ticket-action-notice" role="status" aria-live="polite"></p></div>
+<div class="flex flex-col gap-space-md" id="ticketCardsContainer"></div><div class="ubs-queue-empty bg-surface-container-lowest rounded-xl shadow-sm" hidden="" id="queue-empty"><span aria-hidden="true" class="material-symbols-outlined">inbox</span><strong>Tidak ada tiket aktif</strong><p>Coba pilih prioritas lain atau perbarui data.</p></div>
+<div class="bg-surface-container-lowest rounded-xl shadow-sm px-space-lg py-space-md ubs-queue-top"><span id="queue-page-info" role="status">Memuat data...</span><div class="ubs-queue-tabs"><button class="ubs-directory-button" disabled="" id="page-prev" type="button">Sebelumnya</button><span aria-current="page" id="page-number">1</span><button class="ubs-directory-button" disabled="" id="page-next" type="button">Selanjutnya</button></div></div><p class="text-body-sm text-on-surface-variant">Tiket selesai tersedia di Direktori Tiket. Pembaruan status akan diaktifkan pada tahap integrasi berikutnya.</p></section></div><div aria-labelledby="modal-ticket-title" aria-modal="true" class="fixed inset-0 z-50 hidden items-center justify-center bg-on-surface/35 backdrop-blur-sm p-space-md" id="ticket-modal" role="dialog">
+<div class="bg-surface-container-lowest rounded-xl shadow-xl w-full max-w-lg p-space-xl flex flex-col gap-space-lg ubs-detail-panel">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-md text-label-md uppercase tracking-wider text-primary" id="modal-ticket-id"></span>
+<h2 class="font-headline-md text-headline-md text-on-surface" id="modal-ticket-title">
+                  Detail Tiket
+                </h2>
+</div>
+<button class="p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" id="btn-close-modal" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-md grid grid-cols-2 gap-space-md font-body-sm text-body-sm">
+<div class="flex flex-col gap-space-xs">
+<span class="text-on-surface-variant">Email pelapor</span>
+<span class="font-label-md text-label-md text-on-surface" id="modal-ticket-reporter">-</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="text-on-surface-variant">Kategori</span>
+<span class="font-label-md text-label-md text-on-surface" id="modal-ticket-unit">-</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="text-on-surface-variant">Prioritas</span>
+<span class="admin-ticket-badge self-start rounded px-space-sm py-space-xs font-label-md text-label-md" id="modal-ticket-priority">-</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="text-on-surface-variant">Status</span>
+<span class="admin-ticket-badge self-start rounded px-space-sm py-space-xs font-label-md text-label-md" id="modal-ticket-status">-</span>
+</div>
+</div>
+<p aria-live="polite" id="detail-status" role="status"></p><p id="action-message" role="status" aria-live="polite"></p><div hidden="" id="detail-content"><div class="ubs-detail-block"><h3>Rincian pengaduan</h3><p class="ubs-preserve" id="detail-description"></p><p id="detail-sla"></p><p id="detail-quota"></p></div><section class="ubs-detail-block" id="ticket-actions" hidden>
+<h3>Penanganan pengaduan</h3>
+<div class="ubs-action-form">
+<label for="action-status">Status pengaduan</label><select id="action-status"></select>
+<label for="action-note">Catatan penanganan (maks. 2.000 karakter)</label><textarea id="action-note" maxlength="2000" rows="3" placeholder="Tulis hasil pemeriksaan atau tindakan petugas..."></textarea>
+<label class="ubs-check"><input id="action-public" type="checkbox" checked> Tampilkan catatan kepada pelapor</label>
+<p>Jika tidak dicentang, catatan bersifat internal; perubahan status tetap terlihat oleh pelapor.</p>
+<button type="button" class="ubs-action-save" id="action-save">Simpan Perubahan</button>
+</div>
+<section id="delete-section" hidden><h3>Hapus pengaduan</h3><div class="ubs-action-form"><p>Khusus administrator untuk tiket selesai. Tiket tidak lagi tampil atau dapat dilacak. Data dan lampiran tetap tersimpan untuk audit.</p>
+<label for="delete-reason">Alasan penghapusan (3–500 karakter)</label><textarea id="delete-reason" maxlength="500" rows="2" placeholder="Masukkan alasan..."></textarea>
+<label class="ubs-check"><input id="delete-confirm" type="checkbox"> Saya memahami tiket akan disembunyikan dari dashboard dan pelacakan.</label>
+<button type="button" class="ubs-action-delete" id="action-delete">Hapus Pengaduan</button></div></section></section><div class="ubs-detail-block"><h3>Riwayat penanganan</h3><div id="detail-history"></div></div><div class="ubs-detail-block"><h3>Lampiran foto</h3><div id="detail-photos"></div><button class="ubs-directory-button" id="detail-refresh" type="button">Perbarui detail / akses foto</button><p class="text-body-sm text-on-surface-variant">Akses foto berlaku 5 menit. Jangan bagikan tautan foto.</p></div></div><div class="flex items-center justify-end gap-space-sm">
+<button class="px-space-lg py-space-sm rounded-xl bg-primary text-on-primary hover:bg-primary-container font-label-lg text-label-lg transition-colors" id="btn-modal-ok" type="button">
+                Tutup
+              </button>
+</div>
+</div>
+</div><footer class="mt-space-lg border-t border-outline-variant/40 pt-space-sm text-center font-label-sm text-label-sm text-on-surface-variant">
+<p>© 2026 Kelompok 4 • Hak Cipta Dilindungi Dosen</p>
+</footer></main>
+</div>
+<!-- Admin Popover Modals -->
+<script>
+function toggleAdminPopover(id) {
+  for (const pid of ["admin-popover-help", "admin-popover-profile"]) {
+    const el = document.getElementById(pid);
+    const open = pid === id && el.classList.contains("hidden");
+    el.classList.toggle("hidden", !open);
+    const button = document.querySelector('[aria-controls="' + pid + '"]');
+    if (button) button.setAttribute("aria-expanded", String(open));
+  }
+}
+document.addEventListener("click", e => {
+  const controls = document.getElementById("admin-topbar-controls");
+  if (controls && !controls.contains(e.target)) toggleAdminPopover("");
+});
+</script><script src="js/ticket-actions.js"></script><script src="js/queue-live.js"></script></body>
+</html>

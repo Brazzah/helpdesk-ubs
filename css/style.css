@@ -1,0 +1,416 @@
+/* ==========================================================================
+   HelpDesk UBS - Custom Stylesheet (Urban Slate Academic Design System)
+   Berjalan berdampingan dengan Bootstrap 5 & Tailwind Utility Classes tanpa mengubah tampilan asli
+   ========================================================================== */
+
+:root {
+  --ubs-primary: #60718b;
+  --ubs-primary-container: #6b7c98;
+  --ubs-secondary: #5e5653;
+  --ubs-tertiary: #84746a;
+  --ubs-surface: #fdf9f5;
+  --ubs-surface-low: #f7f3ee;
+  --ubs-surface-high: #ebe7e3;
+  --ubs-outline: #79767a;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--ubs-surface);
+}
+
+.auth-page {
+  scrollbar-gutter: stable both-edges;
+  scrollbar-width: thin;
+}
+
+.admin-demo-control:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+:is(button, .civitas-action, .dashboard-nav-link, nav a[data-path]):not(:disabled):is(:hover, :focus-visible) {
+  background-color: var(--button-highlight, var(--ubs-primary));
+  border-color: var(--button-highlight, var(--ubs-primary));
+  color: #fff;
+  box-shadow: 0 4px 12px rgb(96 113 139 / 25%);
+}
+
+:is(button, .civitas-action, .dashboard-nav-link, nav a[data-path]):focus-visible {
+  outline: 2px solid var(--ubs-primary);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, .civitas-action, .dashboard-nav-link, nav a[data-path]):not(:disabled) {
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, translate 160ms ease;
+  }
+
+  :is(button, .civitas-action, .dashboard-nav-link, nav a[data-path]):not(:disabled):is(:hover, :focus-visible):not(:active) {
+    translate: 0 -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, .civitas-action, .dashboard-nav-link, nav a[data-path]) {
+    transition: none;
+  }
+}
+
+#filterTabs .filter-tab {
+  background-color: #f0f3ff;
+  color: #44474d;
+}
+
+#filterTabs .filter-tab[aria-pressed="true"] {
+  background-color: #4c5d77;
+  color: #fff;
+  font-weight: 600;
+}
+
+#filterTabs .filter-tab:is(:hover, :focus-visible) {
+  background-color: var(--ubs-primary);
+  color: #fff;
+}
+
+#filterTabs .filter-tab[aria-pressed="true"]:is(:hover, :focus-visible) {
+  background-color: #40516b;
+}
+
+#filterTabs .filter-tab:focus-visible {
+  outline-color: #fff;
+  outline-offset: -2px;
+}
+
+#filterTabs .filter-tab-count {
+  background-color: #dfe2ef;
+  color: #171c24;
+}
+
+#filterTabs .filter-tab:is([aria-pressed="true"], :hover, :focus-visible) .filter-tab-count {
+  background-color: rgb(255 255 255 / 20%);
+  color: #fff;
+}
+
+.admin-hover-card:focus-within {
+  box-shadow: 0 6px 16px rgb(23 28 36 / 14%), 0 2px 4px rgb(23 28 36 / 7%);
+}
+
+@media (hover: hover) {
+  .admin-hover-card:hover {
+    box-shadow: 0 6px 16px rgb(23 28 36 / 14%), 0 2px 4px rgb(23 28 36 / 7%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-hover-card {
+    transition: box-shadow 180ms ease;
+  }
+}
+
+.admin-header-action {
+  --button-highlight: #4c5d77;
+  position: relative;
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  background-color: var(--ubs-primary);
+  color: #fff;
+}
+
+.admin-primary-action {
+  background-color: #6b7c98;
+}
+
+#admin-popover-profile {
+  top: 100%;
+}
+
+.admin-ticket-badge,
+.admin-ticket-deadline {
+  background-color: #eff2fc;
+  color: #314760;
+}
+
+.admin-ticket-badge:is([data-badge-status="Sedang Diproses"], [data-badge-priority="Sedang"]) {
+  background-color: #dce5f2;
+}
+
+.admin-ticket-badge[data-badge-status="Menunggu Konfirmasi"] {
+  background-color: #cad8eb;
+}
+
+.admin-ticket-badge:is([data-badge-status="Selesai"], [data-badge-priority="Tinggi"]) {
+  background-color: #4c5d77;
+  color: #fff;
+}
+
+.admin-ticket-deadline[data-warning] {
+  background-color: #ffdad6;
+  color: #93000a;
+}
+
+.dialog-pengaduan {
+  width: min(calc(100% - 2rem), 36rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: auto;
+}
+
+.dialog-pengaduan::backdrop {
+  background: rgb(98 90 87 / 40%);
+  backdrop-filter: blur(4px);
+}
+
+.portal-civitas [hidden] {
+  display: none !important;
+}
+
+.portal-civitas #topbar-controls > .relative {
+  position: static;
+}
+
+.portal-civitas {
+  --civitas-brown: var(--ubs-secondary);
+  --civitas-blue: var(--ubs-primary);
+  --civitas-card-radius: 0.5rem;
+  --civitas-control-radius: 0.375rem;
+  --civitas-text-small: 0.8125rem;
+  color: #000;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.portal-civitas,
+.portal-civitas main {
+  background-color: #fff;
+}
+
+.civitas-card {
+  border-radius: var(--civitas-card-radius);
+}
+
+.civitas-hero {
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  background: radial-gradient(ellipse at 100% 0%, rgb(255 255 255 / 13%), transparent 60%), var(--civitas-brown);
+  color: #fff;
+  box-shadow: 0 6px 18px rgb(94 86 83 / 12%);
+}
+
+.portal-civitas h1 {
+  font-size: clamp(1.5rem, 3vw, 1.875rem);
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.portal-civitas :is(h2, h3, h4) {
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.civitas-text-small {
+  font-size: var(--civitas-text-small);
+}
+
+.civitas-footer {
+  padding: 0 1rem 6rem;
+  text-align: center;
+}
+
+.portal-civitas :is(input, textarea)::placeholder {
+  color: #000;
+  opacity: 1;
+}
+
+.portal-civitas [role="alert"] {
+  border-inline-start: 2px solid currentColor;
+  padding-inline-start: 0.625rem;
+  font-weight: 600;
+}
+
+.civitas-panel {
+  --civitas-panel-tint: #eff2fc;
+  overflow: hidden;
+  border: 1px solid #a8abb5;
+  border-radius: 5px;
+  box-shadow: 0 3px 8px rgb(23 28 36 / 12%), 0 1px 2px rgb(23 28 36 / 8%);
+}
+
+.civitas-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.875rem clamp(1rem, 2vw, 1.75rem);
+  background-color: var(--civitas-panel-tint);
+}
+
+.civitas-panel-body {
+  padding: clamp(1rem, 2vw, 1.75rem);
+}
+
+.civitas-panel-aside {
+  background-color: var(--civitas-panel-tint);
+}
+
+.civitas-tint {
+  background-color: var(--ubs-surface-low);
+}
+
+.civitas-faq details + details {
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--ubs-surface-high);
+}
+
+.portal-civitas #tracking-form input {
+  border: 1px solid #ab978c;
+  border-radius: var(--civitas-control-radius);
+  background-color: #fff;
+}
+
+#new-complaint-form :is(input, select, textarea) {
+  border: 1px solid var(--ubs-surface-high);
+  border-radius: var(--civitas-control-radius);
+  background-color: #fff;
+}
+
+.civitas-timeline {
+  border: 1px solid var(--ubs-surface-high);
+}
+
+.civitas-band,
+.portal-civitas #dashboard-nav {
+  background-color: var(--civitas-brown);
+  color: #fff;
+}
+
+.civitas-action {
+  border: 1px solid transparent;
+  border-radius: var(--civitas-control-radius);
+  background-color: var(--civitas-brown);
+  color: #fff;
+  cursor: pointer;
+}
+
+.civitas-action--quiet {
+  border-color: var(--ubs-surface-high);
+  background-color: var(--ubs-surface-low);
+  color: #000;
+}
+
+.civitas-action--light {
+  background-color: var(--ubs-surface);
+  color: #000;
+}
+
+.civitas-action:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.portal-civitas #tracking-form input:focus-visible,
+#new-complaint-form :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--civitas-blue);
+  outline-offset: 3px;
+}
+
+.civitas-band .civitas-action:focus-visible,
+.civitas-hero .civitas-action:focus-visible,
+.dashboard-nav-link:focus-visible,
+nav a[data-path]:focus-visible {
+  outline-color: var(--ubs-surface);
+}
+
+.civitas-timeline [data-tahap][data-keadaan="tuntas"] :is([data-penanda], [data-penghubung]) {
+  background-color: var(--civitas-blue);
+  color: #fff;
+}
+
+.civitas-timeline [data-tahap][data-keadaan="aktif"] [data-penanda] {
+  background-color: var(--civitas-brown);
+  color: #fff;
+}
+
+.dashboard-section {
+  scroll-margin-top: 5rem;
+}
+
+.dashboard-section:focus-visible {
+  outline: 2px solid var(--civitas-blue);
+  outline-offset: 3px;
+}
+
+.dashboard-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.375rem;
+  border-radius: var(--civitas-control-radius);
+  color: #fff;
+  font-size: var(--civitas-text-small);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dashboard-nav-link[aria-current="location"] {
+  font-weight: 600;
+}
+
+.dashboard-nav-link[aria-current="location"]:not(:hover):not(:focus-visible) {
+  background-color: rgb(255 255 255 / 16%);
+}
+
+@media (min-width: 640px) {
+  .dashboard-nav-link {
+    gap: 0.5rem;
+    padding-inline: 1rem;
+  }
+}
+
+/* Override Bootstrap reset agar tidak merusak komponen asli */
+a {
+  text-decoration: none;
+}
+
+.ubs-ajax-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  background-color: rgba(96, 113, 139, 0.12);
+  color: var(--ubs-primary);
+}
+
+.ubs-ajax-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #16a34a;
+  animation: ubsPulse 2s infinite;
+}
+
+@keyframes ubsPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Optional photo attachments */
+.photo-picker,.photo-summary{display:grid;gap:.5rem;border:1px solid #d6ccc4;border-radius:.75rem;padding:.75rem;overflow-wrap:anywhere}
+.photo-picker input[type=file]{width:100%;max-width:100%;font-size:.875rem}
+.photo-list{display:grid;gap:.5rem;list-style:none;margin:0;padding:0}
+.photo-list li{display:flex;align-items:center;gap:.65rem;min-width:0}
+.photo-list img{width:64px;height:64px;object-fit:cover;border-radius:.4rem;background:#eee}
+.photo-list .photo-name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.875rem}
+.photo-list button{padding:.35rem .6rem;flex:none}
+#photo-error,#complaint-error,#receipt-error,.photo-failed{color:#a12b24}
+.photo-ok{color:#24653a}
+.photo-summary ul{padding-left:1.25rem;list-style:disc}

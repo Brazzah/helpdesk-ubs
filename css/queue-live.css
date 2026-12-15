@@ -1,0 +1,18 @@
+.ubs-queue-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ubs-queue-top {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ubs-queue-number {font-size:36px;font-weight:700;line-height:1.2;margin:6px 0 12px}
+.ubs-queue-icon {background:#e6eaf1;border-radius:10px;padding:10px;color:#53647a}
+.ubs-queue-tabs {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#queue-status {margin-top:12px}
+.ubs-queue-card {border-left:4px solid #8b9aad;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:14px}
+.ubs-queue-card[data-priority="high"] {border-left-color:#b54a42}
+.ubs-queue-card[data-priority="medium"] {border-left-color:#b58b43}
+.ubs-queue-card[data-priority="low"] {border-left-color:#648b76}
+.ubs-queue-title {font-size:18px;font-weight:650;line-height:1.4}
+.ubs-queue-sla {background:#edf0f6;border-radius:10px;padding:10px 14px;font-size:13px;min-width:190px}
+.ubs-queue-sla strong {display:block;font-size:16px}
+.ubs-queue-sla[data-late="true"] {background:#fce8e6;color:#8d2c24}
+.ubs-queue-empty:not([hidden]) {display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:32px}
+.ubs-queue-empty .material-symbols-outlined {font-size:36px;color:#8190a3}
+#queue-empty[hidden] {display:none}
+@media(max-width:680px){.ubs-queue-metrics{grid-template-columns:1fr;gap:10px}.ubs-queue-number{font-size:28px}.ubs-queue-sla{width:100%}}

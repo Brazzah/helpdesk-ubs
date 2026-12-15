@@ -1,0 +1,14 @@
+.ubs-action-form {display:flex;flex-direction:column;gap:10px;}
+.ubs-action-form label {font-size:13px;font-weight:600;}
+.ubs-action-form select,.ubs-action-form textarea {width:100%;border:1px solid #c8cedb;background:#f7f8fc;color:#202b3b;border-radius:9px;padding:10px;font:inherit;}
+.ubs-action-form textarea {resize:vertical;min-height:76px;}
+.ubs-action-form .ubs-check {display:flex;align-items:flex-start;gap:8px;font-weight:400;}
+.ubs-action-form input[type=checkbox] {margin-top:3px;accent-color:#53647a;}
+.ubs-action-save,.ubs-action-delete {border:0;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer;background:#607189;color:white;}
+.ubs-action-delete {background:#a63e36;}
+.ubs-action-save:disabled,.ubs-action-delete:disabled,.ubs-detail-panel button:disabled {opacity:.5;cursor:not-allowed;}
+#delete-section {border-top:1px solid #e3d1cf;padding-top:14px;margin-top:14px;}
+#action-message:not(:empty),#ticket-action-notice:not(:empty) {padding:10px 12px;border-radius:9px;background:#edf1f6;color:#334155;font-size:13px;overflow-wrap:anywhere;}
+#action-message[data-kind=error] {background:#fce8e6;color:#8d2c24;}
+#action-message[data-kind=success],#ticket-action-notice:not(:empty) {background:#e6f2eb;color:#24543b;}
+#ticket-actions[hidden],#delete-section[hidden] {display:none!important;}

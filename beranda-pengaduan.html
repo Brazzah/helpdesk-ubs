@@ -1,0 +1,827 @@
+<!doctype html>
+
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Dashboard Civitas | HelpDesk UBS</title>
+    <meta content="web_dashboard" name="shell-type" />
+    <style>
+      @layer base {
+        html,
+        body {
+          margin: 0;
+          padding: 0;
+        }
+
+        body {
+          overscroll-behavior: none;
+        }
+
+        main > :first-child {
+          margin-top: 0 !important;
+        }
+
+        main > :last-child {
+          margin-bottom: 0 !important;
+        }
+      }
+
+      ::-webkit-scrollbar {
+        display: none;
+      }
+    </style>
+    <link href="assets/img/favicon.png" rel="icon" type="image/png" />
+    <link href="css/fonts.css" rel="stylesheet" />
+    <link href="css/style.css" rel="stylesheet" />
+    <link href="css/tailwind-civitas.css" rel="stylesheet" />
+  </head>
+
+  <body
+    class="portal-civitas antialiased"
+  >
+    <nav
+      id="dashboard-nav"
+      aria-label="Bagian Dashboard Civitas"
+      class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-center gap-space-xs px-space-sm py-space-xs w-fit civitas-card shadow-lg"
+    >
+      <a href="#dashboard" aria-current="location" class="dashboard-nav-link">
+        <span
+          class="material-symbols-outlined text-[18px] shrink-0 sm:text-[20px]"
+          aria-hidden="true"
+          >grid_view</span
+        >
+        Dashboard
+      </a>
+      <a href="#lacak" class="dashboard-nav-link">
+        <span
+          class="material-symbols-outlined text-[18px] shrink-0 sm:text-[20px]"
+          aria-hidden="true"
+          >pending_actions</span
+        >
+        Progres Aktif
+      </a>
+      <a href="#panduan" class="dashboard-nav-link">
+        <span
+          class="material-symbols-outlined text-[18px] shrink-0 sm:text-[20px]"
+          aria-hidden="true"
+          >menu_book</span
+        >
+        Panduan
+      </a>
+    </nav>
+    <div>
+      <header
+        class="fixed top-0 left-0 right-0 h-16 bg-[#EFF2FC] shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between gap-space-xs px-space-sm sm:px-space-lg"
+      >
+        <div class="flex min-w-0 items-center gap-space-sm">
+          <div
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-outline-variant/50 bg-white p-1"
+          >
+            <img
+              src="assets/img/logo-helpdesk-ubs.png"
+              alt=""
+              class="h-full w-full object-contain"
+            />
+          </div>
+          <div class="flex min-w-0 flex-col">
+            <span
+              class="text-base font-semibold leading-tight tracking-tight"
+              >HelpDesk UBS</span
+            >
+            <span
+              class="civitas-text-small font-semibold uppercase leading-tight tracking-wide"
+              >Universitas Bani Saleh</span
+            >
+          </div>
+        </div>
+        <div
+          class="relative flex shrink-0 items-center gap-space-sm sm:gap-space-md"
+          id="topbar-controls"
+        >
+          <!-- Help Popover Trigger -->
+          <div class="relative">
+            <button
+              aria-label="Bantuan Layanan"
+              id="btn-topbar-help"
+              aria-controls="popover-help"
+              aria-expanded="false"
+              class="civitas-action w-8 h-8 flex items-center justify-center"
+              type="button"
+            >
+              <span class="material-symbols-outlined text-[20px]"
+                >help_outline</span
+              >
+            </button>
+            <div
+              id="popover-help"
+              class="hidden absolute right-0 mt-2 w-60 sm:w-80 bg-surface-container-lowest civitas-card shadow-lg border border-outline-variant/40 p-space-md z-50 text-left"
+            >
+              <div class="pb-2 mb-2 border-b border-surface-container">
+                <span
+                  class="font-bold"
+                  >Pusat Bantuan Civitas</span
+                >
+              </div>
+              <div class="space-y-2 civitas-text-small">
+                <div class="p-2 rounded-lg bg-surface-container-low">
+                  <p class="font-semibold">
+                    Jam Operasional HelpDesk
+                  </p>
+                  <p>Senin – Sabtu, 08:00 – 16:00 WIB</p>
+                </div>
+                <div class="p-2 rounded-lg bg-surface-container-low">
+                  <p class="font-semibold">
+                    Kontak Darurat Biro TI &amp; BAAK
+                  </p>
+                  <p>Ext. 104 (TI) / Ext. 312 (BAAK) • helpdesk@ubs.ac.id</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </header>
+      <main
+        class="relative pt-16 pb-16 min-h-screen"
+      >
+        <div class="flex flex-col w-full">
+          <div
+            class="px-space-lg py-space-xl lg:px-space-xl flex flex-col gap-space-xl max-w-[1440px] mx-auto w-full"
+          >
+            <!-- Header Bar Area -->
+            <section
+              id="dashboard"
+              tabindex="-1"
+              aria-labelledby="dashboard-title"
+              class="dashboard-section civitas-card civitas-hero flex flex-col justify-between gap-space-lg lg:flex-row lg:items-end"
+            >
+              <div class="flex min-w-0 flex-col gap-space-xs">
+                <div
+                  class="flex items-center gap-space-xs civitas-text-small uppercase tracking-widest"
+                >
+                  <span>RINGKASAN LAYANAN</span>
+                </div>
+                <h1
+                  id="dashboard-title"
+                  class="font-semibold tracking-tight"
+                >
+                  Dashboard Pengaduan Civitas
+                </h1>
+                <p>
+                  Ajukan dan lacak pengaduan layanan kampus tanpa akun.
+                </p>
+              </div>
+              <div class="flex items-center shrink-0">
+                <button
+                  class="civitas-action civitas-action--light inline-flex items-center gap-space-sm px-space-lg py-space-sm font-semibold"
+                  id="btn-open-modal"
+                  type="button"
+                >
+                  <span class="material-symbols-outlined text-[20px]">add</span>
+                  <span>Ajukan Pengaduan Baru</span>
+                </button>
+              </div>
+            </section>
+
+            <section
+              id="lacak"
+              tabindex="-1"
+              aria-labelledby="tracking-form-title"
+              class="dashboard-section flex flex-col gap-space-md"
+            >
+              <div class="civitas-panel bg-surface-container-lowest">
+                <div class="civitas-panel-header">
+                  <h2 id="tracking-form-title">Lacak Tiket</h2>
+                </div>
+                <div class="civitas-panel-body">
+                  <p class="mt-1 civitas-text-small">
+                    Masukkan nomor tiket dan kode pribadi dari bukti pengaduan.
+                  </p>
+                  <form
+                    id="tracking-form"
+                    class="mt-space-md grid gap-space-md sm:grid-cols-2"
+                  >
+                    <label
+                      for="tracking-number-input"
+                      class="flex flex-col gap-1 font-semibold"
+                      >Nomor tiket
+                      <input
+                        id="tracking-number-input"
+                        name="nomor"
+                        maxlength="32"
+                        required
+                        class="px-3 py-2 font-normal"
+                        placeholder="UBS-…"
+                      />
+                    </label>
+                    <label
+                      for="tracking-code-input"
+                      class="flex flex-col gap-1 font-semibold"
+                      >Kode pelacakan pribadi
+                      <input
+                        id="tracking-code-input"
+                        name="kode"
+                        maxlength="64"
+                        required
+                        autocomplete="off"
+                        class="px-3 py-2 font-normal"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      class="civitas-action justify-self-start px-space-lg py-space-sm font-semibold"
+                    >
+                      Lacak Tiket
+                    </button>
+                    <p
+                      id="tracking-message"
+                      role="status"
+                      class="self-center"
+                    ></p>
+                  </form>
+
+                </div>
+              </div>
+
+              <article id="tracking-result" hidden class="civitas-panel bg-surface-container-lowest" aria-labelledby="tracking-result-title">
+                <div class="civitas-panel-header">
+                  <h3 id="tracking-result-title">Progres Pengaduan Saat Ini</h3>
+                  <span id="tracking-status" class="civitas-text-small uppercase tracking-wider px-space-sm py-space-xs rounded bg-secondary text-white"></span>
+                </div>
+                <div class="civitas-panel-body grid items-start gap-space-lg lg:grid-cols-12">
+                  <div class="min-w-0 flex flex-col gap-space-lg lg:col-span-8">
+                    <div class="flex flex-col gap-space-xs min-w-0">
+                      <div class="flex flex-wrap items-center gap-space-sm">
+                        <span id="tracking-number" class="bg-surface-container px-space-sm py-space-xs rounded"></span>
+                        <span id="tracking-priority" class="civitas-text-small uppercase tracking-wider px-space-sm py-space-xs rounded bg-tertiary text-white"></span>
+                      </div>
+                      <h4 id="tracking-subject"></h4>
+                      <p id="tracking-description" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+                      <h4 id="tracking-category" class="mt-space-xs"></h4>
+                      <p class="civitas-text-small">Diajukan <span id="tracking-date"></span></p>
+                    </div>
+                    <div class="civitas-card civitas-timeline p-space-lg">
+                      <div
+                        class="grid grid-cols-1 md:grid-cols-4 gap-space-md relative"
+                      >
+                        <div
+                          data-tahap="Diterima"
+                          class="flex min-w-0 md:flex-col items-start gap-space-sm"
+                        >
+                          <div
+                            class="relative flex shrink-0 items-center md:w-full md:justify-center"
+                          >
+                            <div
+                              data-penanda
+                              class="relative z-10 w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0"
+                            >
+                              <span
+                                class="material-symbols-outlined text-[18px]"
+                                aria-hidden="true"
+                                >radio_button_unchecked</span
+                              >
+                            </div>
+                            <div
+                              data-penghubung
+                              class="absolute left-1/2 hidden h-0.5 w-[calc(100%+1rem)] md:block bg-surface-container-highest"
+                            ></div>
+                          </div>
+                          <div
+                            class="flex min-w-0 flex-1 flex-col text-left md:text-center md:w-full md:flex-none"
+                          >
+                            <span
+                             
+                              >Diterima</span
+                            >
+                            <span
+                              data-waktu
+                              class="civitas-text-small"
+                            ></span>
+                          </div>
+                        </div>
+                        <div
+                          data-tahap="Sedang Diproses"
+                          class="flex min-w-0 md:flex-col items-start gap-space-sm"
+                        >
+                          <div
+                            class="relative flex shrink-0 items-center md:w-full md:justify-center"
+                          >
+                            <div
+                              data-penanda
+                              class="relative z-10 w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0"
+                            >
+                              <span
+                                class="material-symbols-outlined text-[18px]"
+                                aria-hidden="true"
+                                >radio_button_unchecked</span
+                              >
+                            </div>
+                            <div
+                              data-penghubung
+                              class="absolute left-1/2 hidden h-0.5 w-[calc(100%+1rem)] md:block bg-surface-container-highest"
+                            ></div>
+                          </div>
+                          <div
+                            class="flex min-w-0 flex-1 flex-col text-left md:text-center md:w-full md:flex-none"
+                          >
+                            <span
+                             
+                              >Sedang Diproses</span
+                            >
+                            <span
+                              data-waktu
+                              class="civitas-text-small"
+                            ></span>
+                          </div>
+                        </div>
+                        <div
+                          data-tahap="Menunggu Konfirmasi"
+                          class="flex min-w-0 md:flex-col items-start gap-space-sm"
+                        >
+                          <div
+                            class="relative flex shrink-0 items-center md:w-full md:justify-center"
+                          >
+                            <div
+                              data-penanda
+                              class="relative z-10 w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0"
+                            >
+                              <span
+                                class="material-symbols-outlined text-[18px]"
+                                aria-hidden="true"
+                                >radio_button_unchecked</span
+                              >
+                            </div>
+                            <div
+                              data-penghubung
+                              class="absolute left-1/2 hidden h-0.5 w-[calc(100%+1rem)] md:block bg-surface-container-highest"
+                            ></div>
+                          </div>
+                          <div
+                            class="flex min-w-0 flex-1 flex-col text-left md:text-center md:w-full md:flex-none"
+                          >
+                            <span
+                             
+                              >Menunggu Konfirmasi</span
+                            >
+                            <span
+                              data-waktu
+                              class="civitas-text-small"
+                            ></span>
+                          </div>
+                        </div>
+                        <div
+                          data-tahap="Selesai"
+                          class="flex min-w-0 md:flex-col items-start gap-space-sm"
+                        >
+                          <div
+                            class="relative flex shrink-0 items-center md:w-full md:justify-center"
+                          >
+                            <div
+                              data-penanda
+                              class="relative z-10 w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0"
+                            >
+                              <span
+                                class="material-symbols-outlined text-[18px]"
+                                aria-hidden="true"
+                                >radio_button_unchecked</span
+                              >
+                            </div>
+                          </div>
+                          <div
+                            class="flex min-w-0 flex-1 flex-col text-left md:text-center md:w-full md:flex-none"
+                          >
+                            <span
+                             
+                              >Selesai</span
+                            >
+                            <span
+                              data-waktu
+                              class="civitas-text-small"
+                            ></span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <details open class="civitas-text-small">
+                      <summary class="cursor-pointer font-semibold">Linimasa Penanganan</summary>
+                      <ol id="tracking-history" class="mt-space-md space-y-space-sm"></ol>
+                    </details>
+                  </div>
+                  <div class="civitas-panel-aside rounded p-space-md flex flex-col gap-space-md lg:col-span-4">
+                    <p class="civitas-text-small">
+                      <span class="block uppercase tracking-wider">Target penanganan</span>
+                      <strong id="tracking-deadline"></strong>
+                    </p>
+                    <p>Sisa kuota: <strong id="tracking-quota"></strong></p>
+                    <p id="tracking-sla-note" class="civitas-text-small"></p>
+                    <div id="tracking-attachments"></div>
+                    <button id="btn-download-tracked" type="button" class="civitas-action self-start px-space-md py-space-xs">Unduh PNG</button>
+                  </div>
+                </div>
+              </article>
+            </section>
+
+            <section
+              id="panduan"
+              tabindex="-1"
+              aria-labelledby="guide-title"
+              class="dashboard-section flex flex-col gap-space-md"
+            >
+              <h2
+                id="guide-title"
+               
+              >
+                Panduan Pengaduan
+              </h2>
+              <section
+                class="civitas-card bg-surface-container-lowest shadow-sm overflow-hidden flex flex-col"
+                aria-labelledby="guide-categories"
+              >
+                <h3
+                  id="guide-categories"
+                  class="civitas-band p-space-md"
+                >
+                  Kategori Layanan
+                </h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead
+                      class="civitas-tint civitas-text-small uppercase tracking-wider"
+                    >
+                      <tr>
+                        <th scope="col" class="p-space-md">Kategori</th>
+                        <th scope="col" class="p-space-md">Contoh kendala</th>
+                      </tr>
+                    </thead>
+                    <tbody
+                      class="divide-y divide-surface-container"
+                    >
+                      <tr>
+                        <th scope="row" class="p-space-md">
+                          Akademik &amp; SIAKAD
+                        </th>
+                        <td class="p-space-md">
+                          KRS, nilai, dan jadwal kuliah
+                        </td>
+                      </tr>
+                      <tr>
+                        <th scope="row" class="p-space-md">
+                          Fasilitas &amp; IT Kampus
+                        </th>
+                        <td class="p-space-md">
+                          Ruang kelas, proyektor, dan jaringan kampus
+                        </td>
+                      </tr>
+                      <tr>
+                        <th scope="row" class="p-space-md">
+                          Administrasi &amp; Keuangan
+                        </th>
+                        <td class="p-space-md">
+                          UKT, tagihan, dan dokumen administrasi
+                        </td>
+                      </tr>
+                      <tr>
+                        <th scope="row" class="p-space-md">
+                          Layanan Perpustakaan
+                        </th>
+                        <td class="p-space-md">
+                          Katalog, koleksi, dan layanan peminjaman
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+              <section class="civitas-panel bg-surface-container-lowest" aria-labelledby="guide-faq">
+                <div class="civitas-panel-header">
+                  <h3 id="guide-faq">Pertanyaan Umum</h3>
+                </div>
+                <div class="civitas-panel-body civitas-faq">
+                  <details>
+                    <summary class="cursor-pointer font-semibold">Apakah saya perlu membuat akun?</summary>
+                    <p class="mt-1">Civitas bisa mengajukan dan melacak pengaduan tanpa akun.</p>
+                  </details>
+                  <details>
+                    <summary class="cursor-pointer font-semibold">Di mana saya bisa menemukan nomor tiket dan kode pelacakan?</summary>
+                    <p class="mt-1">Keduanya muncul pada bukti setelah pengaduan dikirim. Pilih <strong>Unduh PNG</strong> untuk menyimpannya.</p>
+                  </details>
+                  <details>
+                    <summary class="cursor-pointer font-semibold">Apa yang bisa saya lakukan jika lupa kode pelacakan?</summary>
+                    <p class="mt-1">Buka bukti PNG yang sudah kamu simpan. Pelacakan memerlukan nomor tiket dan kode yang tercantum di bukti itu.</p>
+                  </details>
+                  <details>
+                    <summary class="cursor-pointer font-semibold">Berapa target penanganan?</summary>
+                    <p class="mt-1">Target penanganan adalah 2 jam untuk prioritas tinggi, 12 jam untuk sedang, dan 24 jam untuk rendah.</p>
+                  </details>
+                  <details>
+                    <summary class="cursor-pointer font-semibold">Mengapa tiket saya masih berstatus Diterima?</summary>
+                    <p class="mt-1">Tiket berstatus Diterima sampai petugas mulai memprosesnya. Lacak ulang untuk melihat pembaruan.</p>
+                  </details>
+                  <details>
+                    <summary class="cursor-pointer font-semibold">Di mana pengaduan tersimpan?</summary>
+                    <p class="mt-1">Tiket tersimpan di server. Simpan nomor tiket dan kode pribadi untuk melacaknya kembali.</p>
+                  </details>
+                </div>
+              </section>
+            </section>
+
+            <!-- MODAL: Ajukan Pengaduan Baru -->
+            <dialog
+              class="civitas-card dialog-pengaduan bg-surface-container-lowest shadow-2xl"
+              id="complaint-modal"
+              aria-labelledby="complaint-title"
+            >
+              <div
+                class="bg-surface-container-lowest max-w-xl w-full shadow-2xl flex flex-col overflow-hidden max-h-[921px]"
+              >
+                <!-- Modal Header -->
+                <div
+                  class="civitas-band px-space-lg py-space-md flex items-center justify-between"
+                >
+                  <div class="flex items-center gap-space-sm">
+                    <div
+                      class="w-8 h-8 rounded bg-white/20 flex items-center justify-center"
+                    >
+                      <span class="material-symbols-outlined text-[18px]"
+                        >post_add</span
+                      >
+                    </div>
+                    <div>
+                      <h3
+                       
+                        id="complaint-title"
+                      >
+                        Ajukan Pengaduan Baru
+                      </h3>
+                      <span class="civitas-text-small"
+                        >Formulir Tiket HelpDesk Layanan Mahasiswa &amp;
+                        Dosen</span
+                      >
+                    </div>
+                  </div>
+                  <button
+                    class="civitas-action civitas-action--light w-8 h-8 shrink-0 flex items-center justify-center"
+                    id="btn-close-modal"
+                    type="button"
+                    aria-label="Tutup formulir"
+                  >
+                    <span class="material-symbols-outlined text-[20px]"
+                      >close</span
+                    >
+                  </button>
+                </div>
+                <!-- Modal Form Content -->
+                <form
+                  class="p-space-lg flex flex-col gap-space-md overflow-y-auto"
+                  id="new-complaint-form"
+                >
+                  <!-- Field 1: Kategori -->
+                  <div class="flex flex-col gap-1">
+                    <label
+                      class="civitas-text-small font-semibold uppercase tracking-wider"
+                      for="modal-category"
+                    >
+                      Kategori Pelaporan <span>*</span>
+                    </label>
+                    <select
+                      class="w-full px-3 py-2"
+                      id="modal-category"
+                      name="kategori"
+                      required=""
+                    >
+                      <option value="Akademik &amp; SIAKAD">
+                        Akademik &amp; SIAKAD
+                      </option>
+                      <option value="Fasilitas &amp; IT Kampus">
+                        Fasilitas &amp; IT Kampus
+                      </option>
+                      <option value="Administrasi &amp; Keuangan">
+                        Administrasi &amp; Keuangan
+                      </option>
+                      <option value="Layanan Perpustakaan">
+                        Layanan Perpustakaan
+                      </option>
+                    </select>
+                  </div>
+                  <!-- Field 2: Prioritas & Email Pelapor -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+                    <div class="flex flex-col gap-1">
+                      <label
+                        class="civitas-text-small font-semibold uppercase tracking-wider"
+                        for="modal-priority"
+                      >
+                        Tingkat Urgensi <span>*</span>
+                      </label>
+                      <select
+                        class="w-full px-3 py-2"
+                        id="modal-priority"
+                        name="urgensi"
+                        aria-describedby="modal-priority-note"
+                        required=""
+                      >
+                        <option value="Rendah">Rendah - Informasi Umum</option>
+                        <option selected="" value="Sedang">
+                          Sedang - Terhambat Sementara
+                        </option>
+                        <option value="Tinggi">
+                          Tinggi - Layanan Tidak Bisa Diakses
+                        </option>
+                      </select>
+                      <p id="modal-priority-note" class="civitas-text-small">
+                        Kategori dan isi laporan bisa menaikkan prioritas secara otomatis.
+                      </p>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <label
+                        class="civitas-text-small font-semibold uppercase tracking-wider"
+                        for="modal-email"
+                      >
+                        Email Pelapor <span>*</span>
+                      </label>
+                      <input
+                        class="w-full px-3 py-2"
+                        id="modal-email"
+                        name="email"
+                        autocomplete="email"
+                        placeholder="nama@email.com"
+                        required
+                        maxlength="254"
+                        type="email"
+                      />
+                    </div>
+                  </div>
+                  <!-- Field 3: Judul Pengaduan -->
+                  <div class="flex flex-col gap-1">
+                    <label
+                      class="civitas-text-small font-semibold uppercase tracking-wider"
+                      for="modal-subject"
+                    >
+                      Judul Pengaduan
+                      <span>*</span>
+                    </label>
+                    <input
+                      class="w-full px-3 py-2"
+                      id="modal-subject"
+                      name="judul"
+                      minlength="5"
+                      maxlength="160"
+                      placeholder="Contoh: Kesalahan cetak transkrip nilai semester 5"
+                      required=""
+                      type="text"
+                    />
+                  </div>
+                  <!-- Field 4: Detail Deskripsi -->
+                  <div class="flex flex-col gap-1">
+                    <label
+                      class="civitas-text-small font-semibold uppercase tracking-wider"
+                      for="modal-description"
+                    >
+                      Rincian Detail Permasalahan
+                      <span>*</span>
+                    </label>
+                    <textarea
+                      class="w-full px-3 py-2 resize-none"
+                      id="modal-description"
+                      name="deskripsi"
+                      minlength="8"
+                      maxlength="2000"
+                      placeholder="Tuliskan kronologi, kode mata kuliah, ruang kelas, atau informasi terkait..."
+                      required=""
+                      rows="4"
+                    ></textarea>
+                  </div>
+
+                  <div class="photo-picker">
+                    <label for="complaint-photos" class="civitas-text-small font-semibold uppercase tracking-wider">Lampiran foto (opsional)</label>
+                    <p id="photo-rules" class="civitas-text-small">Maksimal 3 foto JPG, PNG, atau WebP. Maksimal 5 MB per foto (5 MiB).</p>
+                    <input id="complaint-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-rules photo-error" />
+                    <p id="photo-error" role="alert" hidden></p>
+                    <p id="photo-count" aria-live="polite">0/3 foto dipilih</p>
+                    <ul id="photo-list" class="photo-list"></ul>
+                  </div>
+                  <p id="upload-progress" role="status" aria-live="polite" hidden></p>
+                  <p
+                    id="complaint-error"
+                    hidden
+                    role="alert"
+                    class="civitas-text-small"
+                  ></p>
+                  <!-- Actions -->
+                  <div
+                    class="flex items-center justify-end gap-space-sm pt-space-sm"
+                  >
+                    <button
+                      class="civitas-action civitas-action--quiet px-space-md py-space-sm font-semibold"
+                      id="btn-cancel-modal"
+                      type="button"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      class="civitas-action px-space-md py-space-sm font-semibold"
+                      type="submit"
+                    >
+                      Kirim Pengaduan Sekarang
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </dialog>
+
+            <dialog
+              class="civitas-card dialog-pengaduan bg-surface-container-lowest shadow-2xl"
+              id="receipt-modal"
+              aria-labelledby="receipt-title"
+            >
+              <div
+                class="civitas-band px-space-lg py-space-md flex items-center justify-between"
+              >
+                <h2
+                  id="receipt-title"
+                 
+                >
+                  Bukti Pengaduan
+                </h2>
+                <button
+                  type="button"
+                  id="btn-close-receipt"
+                  aria-label="Tutup bukti"
+                  class="civitas-action civitas-action--light w-8 h-8 flex items-center justify-center"
+                >
+                  <span
+                    class="material-symbols-outlined text-[20px]"
+                    aria-hidden="true"
+                    >close</span
+                  >
+                </button>
+              </div>
+              <div class="p-space-lg space-y-4">
+                <p>
+                  Pengaduan berhasil tersimpan di server. Email otomatis belum tersedia. Simpan bukti PNG dan jangan bagikan kode pelacakan pribadi.
+                </p>
+                <dl class="grid gap-space-sm break-words sm:grid-cols-2">
+                  <div>
+                    <dt class="civitas-text-small">Nomor tiket</dt>
+                    <dd
+                      id="receipt-number"
+                      class="font-semibold"
+                    ></dd>
+                  </div>
+                  <div>
+                    <dt class="civitas-text-small">
+                      Kode pelacakan pribadi
+                    </dt>
+                    <dd id="receipt-code" class="font-semibold"></dd>
+                  </div>
+                  <div>
+                    <dt class="civitas-text-small">Kategori</dt>
+                    <dd id="receipt-category"></dd>
+                  </div>
+                  <div>
+                    <dt class="civitas-text-small">Waktu pengajuan</dt>
+                    <dd id="receipt-date"></dd>
+                  </div>
+                  <div><dt>Prioritas / SLA</dt><dd id="receipt-sla"></dd></div>
+                  <div><dt>Sisa kuota</dt><dd id="receipt-quota"></dd></div>
+                </dl>
+                <div class="photo-summary" id="receipt-photos" aria-live="polite"></div>
+                <p
+                  hidden
+                  role="alert"
+                  id="receipt-error"
+                  class="civitas-text-small"
+                ></p>
+                <div class="flex flex-wrap justify-end gap-space-sm">
+                  <button
+                    type="button"
+                    id="btn-download-receipt"
+                    class="civitas-action civitas-action--quiet px-4 py-2 font-semibold"
+                  >
+                    Unduh PNG
+                  </button>
+                  <a
+                    id="receipt-track"
+                    href="#lacak"
+                    class="civitas-action px-4 py-2 font-semibold"
+                    >Lacak Tiket</a
+                  >
+                </div>
+              </div>
+            </dialog>
+          </div>
+        </div>
+      </main>
+      <footer class="civitas-text-small civitas-footer">
+        <p>© 2026 Kelompok 4 • Hak Cipta Dilindungi Dosen</p>
+      </footer>
+    </div>
+    <script src="js/portal-civitas.js"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/civitas-api.js"></script>
+    <script src="js/bukti-tiket.js"></script>
+    <script src="js/pelacakan.js"></script>
+    <script src="js/photo-upload.js"></script>
+    <script src="js/pengaduan.js"></script>
+  </body>
+</html>
