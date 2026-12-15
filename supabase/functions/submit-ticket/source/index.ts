@@ -86,6 +86,62 @@ async function readJson(req: Request): Promise<any> {
   }
 }
 
+// Email is best-effort and runs only AFTER a ticket was committed.
+// The Apps Script enforces the recipient allowlist and its daily budget.
+type EmailStatus = "sent" | "not_enabled" | "not_allowed" | "not_sent" | "unconfirmed";
+
+async function sendReceiptEmail(ticket: Record<string, unknown>): Promise<EmailStatus> {
+  if (Deno.env.get("EMAIL_RECEIPTS_ENABLED") !== "true") return "not_enabled";
+  try {
+    const url = new URL(Deno.env.get("EMAIL_SERVICE_URL") || "");
+    const secret = Deno.env.get("EMAIL_SERVICE_KEY");
+    if (!secret || url.origin !== "https://script.google.com" ||
+        !/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url.pathname) ||
+        url.username || url.password || url.search || url.hash) {
+      console.warn("submit-ticket: email configuration invalid");
+      return "not_sent";
+    }
+    // One deadline for the POST and the ContentService response retrieval.
+    // Never retry automatically: a timeout can occur AFTER MailApp sent mail.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      let result = await fetch(url.href, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...ticket, secret }),
+        redirect: "manual",
+        signal: controller.signal,
+      });
+      // Apps Script ContentService returns a one-time Google URL.
+      // Follow only that host with a GET, never resend the secret or POST body.
+      if ([301, 302, 303].includes(result.status)) {
+        const location = result.headers.get("location");
+        if (!location) return "unconfirmed";
+        const next = new URL(location, url);
+        if (next.origin !== "https://script.googleusercontent.com" ||
+            next.username || next.password) return "unconfirmed";
+        await result.body?.cancel().catch(() => {});
+        result = await fetch(next.href, {
+          method: "GET", redirect: "error", signal: controller.signal,
+        });
+      }
+      if (!result.ok) return "unconfirmed";
+      const outcome = await result.json();
+      if (outcome?.success === true && outcome?.code === "EMAIL_SENT") return "sent";
+      if (outcome?.success === false && outcome?.code === "RECIPIENT_NOT_ALLOWED") return "not_allowed";
+      if (outcome?.success === false && ["UNAUTHORIZED", "INVALID_REQUEST", "INVALID_TICKET", "SERVICE_BUSY", "EMAIL_LIMIT_REACHED"].includes(outcome.code)) return "not_sent";
+      return "unconfirmed";
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    // Do not log the email, tracking code, secret, URL, or upstream response.
+    console.warn("submit-ticket: email result unavailable");
+    return "unconfirmed";
+  }
+}
+
 Deno.serve(async (req: Request) => {
 
   if (req.method === "OPTIONS") {
@@ -288,8 +344,21 @@ Deno.serve(async (req: Request) => {
         throw error;
       }
 
-      // Return receipt to reporter
+      // Use the actual server-generated receipt, not client-supplied values.
+      const emailStatus = await sendReceiptEmail({
+        email,
+        kode_tiket: kodeTiket,
+        kode_pelacakan: kodePelacakan,
+        kategori,
+        prioritas: data?.prioritas,
+        estimasi_jam: data?.estimasi_jam,
+        kuota_tersedia: data?.kuota_tersedia,
+      });
+      console.info("submit-ticket: email status " + emailStatus);
+
+      // Keep the existing frontend contract even if email is unavailable.
       return response({
+        email_status: emailStatus,
         success: true,
         message: "Pengaduan berhasil diterima.",
         tiket: {
