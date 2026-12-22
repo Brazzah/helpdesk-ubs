@@ -2,12 +2,25 @@
   "use strict";
   const labels = {open:"Diterima", "in-progress":"Sedang Diproses", "waiting-confirmation":"Menunggu Konfirmasi", resolved:"Selesai"};
   const transitions = {open:["in-progress"], "in-progress":["waiting-confirmation","resolved"], "waiting-confirmation":["in-progress","resolved"], resolved:["in-progress"]};
+  function emailResult(result) {
+    switch (result?.status) {
+      case "sent": return {text:"Notifikasi email diterima layanan pengiriman.",kind:"success"};
+      case "not_required": return {text:"Tidak ada notifikasi email (pembaruan internal).",kind:"success"};
+      case "not_enabled": return {text:"Email tidak dikirim: layanan notifikasi dinonaktifkan.",kind:"warning"};
+      case "not_sent":
+        if (result.code === "EMAIL_LIMIT_REACHED") return {text:"Email tidak dikirim: batas pengiriman tercapai.",kind:"warning"};
+        if (result.code === "RECIPIENT_NOT_ALLOWED") return {text:"Email tidak dikirim: penerima belum diizinkan.",kind:"warning"};
+        if (result.code === "SERVICE_BUSY") return {text:"Email tidak dikirim: layanan sedang sibuk.",kind:"warning"};
+        return {text:"Email tidak dikirim. Periksa layanan notifikasi.",kind:"warning"};
+      default: return {text:"Hasil pengiriman email belum dapat dipastikan. Jangan menyimpan ulang hanya untuk mengirim email.",kind:"warning"};
+    }
+  }
   function create({reloadDetail, reloadList, closeDetail, allowDelete}) {
     const $ = id => document.getElementById(id);
     let ticket = null, busy = false, blocked = false;
     const status = $("action-status"), note = $("action-note"), pub = $("action-public"), reason = $("delete-reason"), confirm = $("delete-confirm");
     const msg = (text, kind="info") => { const n=$("action-message"); n.textContent=text; n.dataset.kind=kind; };
-    const listMsg = text => { $("ticket-action-notice").textContent=text; };
+    const listMsg = (text, kind="success") => { const n=$("ticket-action-notice"); n.textContent=text; n.dataset.kind=kind; };
     function sync() {
       const valid = !!ticket && !!transitions[ticket.status];
       const canDelete = valid && allowDelete && ticket.status === "resolved" && HelpdeskAPI.session()?.user?.role === "admin";
@@ -41,7 +54,9 @@
       const code=ticket.kode_tiket;
       const payload=kind==="delete"?{action:"delete",nomor:code,alasan:reason.value.trim()}:{action:"update-status",nomor:code,status:status.value,catatan:note.value.trim()||null,tampil_ke_pelapor:pub.checked};
       if(kind!=="delete"&&![ticket.status,...transitions[ticket.status]].includes(payload.status))return;
-      busy=true;sync();msg("Menyimpan perubahan...");
+      busy=true;sync();
+      const expectsEmail=kind!=="delete" && (payload.status!==ticket.status || (payload.tampil_ke_pelapor && !!payload.catatan));
+      msg(expectsEmail ? "Menyimpan perubahan dan memproses notifikasi email..." : "Menyimpan perubahan...");
       let data;
       try { data=await HelpdeskAPI.manage(payload); }
       catch(e){busy=false;invalid(e);sync();return;}
@@ -49,11 +64,12 @@
       if(kind==="delete") {
         closeDetail();listMsg("Tiket "+code+" berhasil dihapus dari daftar. Data audit tetap tersimpan.");reloadList();return;
       }
-      const summary="Status/catatan berhasil disimpan. Kuota tersedia: "+(data.tiket?.kuota_tersedia??"—")+"/3.";
-      listMsg(summary);reloadList();
-      // Load the authoritative detail again, including fresh history, quota and attachment links.
+      const email=emailResult(data.email_notification);
+      const summary="Status/catatan berhasil disimpan. Kuota tersedia: "+(data.tiket?.kuota_tersedia??"—")+"/3.\n"+email.text;
+      listMsg(summary,email.kind);reloadList();
+      // Load authoritative detail again; retain list notice even when detail fails.
       await reloadDetail(code);
-      if(ticket?.kode_tiket===code)msg(summary,"success");
+      if(ticket?.kode_tiket===code)msg(summary,email.kind);
     }
     for(const n of [status,note,pub,reason,confirm]) {n.addEventListener("input",sync);n.addEventListener("change",sync);}
     $("action-save").addEventListener("click",()=>submit("update"));
