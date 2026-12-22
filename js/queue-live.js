@@ -15,7 +15,12 @@
   function remaining(t) {
     const ms = Date.parse(t.sla_deadline) - Date.now();
     if (!Number.isFinite(ms)) return {text:"Batas waktu tidak tersedia",late:false};
-    if (t.sla_terlampaui || ms < 0) return {text:"SLA terlampaui",late:true};
+    if (t.sla_terlampaui || ms < 0) {
+      const minutes = Math.max(0, Math.floor(-ms/60000));
+      const days = Math.floor(minutes/1440);
+      const hours = Math.floor(minutes/60)%24;
+      return {text:"SLA Terlampaui",late:true,elapsed:"Terlambat " + (days ? days+" hari " : "") + hours+" jam "+minutes%60+" menit"};
+    }
     const minutes = Math.ceil(ms/60000);
     return {text: Math.floor(minutes/60)+" jam "+minutes%60+" menit tersisa",late:false};
   }
@@ -34,7 +39,9 @@
       const card=el("article","ubs-queue-card bg-surface-container-lowest rounded-xl p-space-md shadow-sm admin-hover-card");card.dataset.priority=t.prioritas;
       const top=el("div","ubs-queue-top");const left=el("div","ubs-queue-tabs");
       left.append(el("span","font-semibold text-primary",`${offset+i+1}. ${t.kode_tiket}`),badge(t.prioritas,"priority"),badge(t.status,"status"));
-      const rem=remaining(t);const sla=el("div","ubs-queue-sla");sla.dataset.late=String(rem.late);sla.append(el("strong","",rem.text),el("span","",`Target: ${t.estimasi_jam ?? "—"} jam`));top.append(left,sla);
+      const rem=remaining(t);const sla=el("div","ubs-queue-sla");sla.dataset.late=String(rem.late);sla.append(el("strong","",rem.text),el("span","",`Target: ${t.estimasi_jam ?? "—"} jam`));
+      if(rem.elapsed) sla.append(el("span","ubs-sla-elapsed",rem.elapsed));
+      top.append(left,sla);
       const title=el("h2","ubs-queue-title",t.judul);
       const meta=el("p","text-body-sm text-on-surface-variant",`${t.nama_kategori||t.kategori||"—"} · Masuk ${date(t.created_at)}`);
       const bottom=el("div","ubs-queue-top");bottom.append(el("span","text-body-sm text-on-surface-variant",`Deadline: ${date(t.sla_deadline)}`));

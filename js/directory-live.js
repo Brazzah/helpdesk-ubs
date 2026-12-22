@@ -5,13 +5,15 @@
   const priorities = {high:"Tinggi", medium:"Sedang", low:"Rendah"};
   const limit = 20;
   let offset = 0, total = 0, seq = 0, detailSeq = 0, timer, currentTicket = null, lastFocus = null, ready = false;
-  const filters = ["filter-search","filter-kategori","filter-status","filter-prioritas","filter-dari","filter-sampai"];
+  const filters = ["filter-search","filter-kategori","filter-status","filter-prioritas","filter-dari","filter-sampai","filter-sla"];
+  if (new URLSearchParams(location.search).get("sla") === "overdue") $("filter-sla").value = "overdue";
   const txt = (n,v) => n.textContent = v ?? "—";
   const el = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; if (text != null) txt(n,text); return n; };
   const date = v => { const d = new Date(v); return v && Number.isFinite(d.getTime()) ? new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(d)+" WIB" : "—"; };
   function untilWib(v) { const d = new Date(v+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+1); return d.toISOString().slice(0,10)+"T00:00:00+07:00"; }
   function payload() {
-    const p = {action:"list", sort:"newest", limit, offset};
+    const overdue = $("filter-sla").value === "overdue";
+    const p = {action:overdue ? "list-overdue" : "list", sort:overdue ? "priority" : "newest", limit, offset};
     for (const k of ["search","kategori","status","prioritas"]) { const v = $("filter-"+k).value.trim(); if(v) p[k]=v; }
     const from=$("filter-dari").value, to=$("filter-sampai").value;
     if(from && to && from>to) throw new Error("Tanggal awal tidak boleh setelah tanggal akhir.");
@@ -32,12 +34,15 @@
       function cell(v){const td=el("td","py-space-md px-space-lg ubs-ticket-cell"); if(v instanceof Node)td.append(v);else txt(td,v);tr.append(td);return td;}
       cell(el("span","font-mono font-semibold text-primary",t.kode_tiket));
       const subject=el("div","flex flex-col gap-1");subject.append(el("span","font-semibold",t.judul),el("span","text-body-sm text-on-surface-variant",t.nama_kategori||t.kategori));cell(subject);
-      cell(t.email_pelapor);cell(badge(t.prioritas,"priority"));cell(badge(t.status,"status"));cell(date(t.created_at));
+      cell(t.email_pelapor);cell(badge(t.prioritas,"priority"));
+      const statusCell=cell(badge(t.status,"status"));
+      if (["open","in-progress","waiting-confirmation"].includes(t.status) && t.sla_terlampaui === true) statusCell.append(el("span","ubs-overdue-label","SLA Terlampaui"));
+      cell(date(t.created_at));
       const btn=el("button","ubs-directory-button","Detail");btn.type="button";btn.addEventListener("click",()=>openDetail(t.kode_tiket,btn));cell(btn).classList.add("text-right");body.append(tr);
     }
     $("empty-state").classList.toggle("hidden",data.items.length>0);$("empty-state").classList.toggle("flex",data.items.length===0);
     txt($("pagination-info"),total?`Menampilkan ${offset+1}–${offset+data.items.length} dari ${total} tiket`:"0 tiket");
-    txt($("directory-status"),"Data Supabase · Terakhir diperbarui: "+date(new Date()));paging();
+    txt($("directory-status"),($("filter-sla").value === "overdue" ? "Filter SLA Terlampaui · " : "")+"Data Supabase · Terakhir diperbarui: "+date(new Date()));paging();
   }
   async function load(){
     if(!ready)return;
