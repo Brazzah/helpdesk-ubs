@@ -172,8 +172,23 @@ Deno.serve(async (req) => {
 
     const action = body.action;
 
+    // SLA OVERDUE SUMMARY: Management only (authenticated above)
+    if (action === "sla-overdue-summary") {
+
+      const { data, error } = await adminClient.rpc(
+        "get_sla_overdue_summary",
+      );
+
+      if (error) return databaseError(error);
+
+      return response({
+        success: true,
+        summary: data,
+      });
+    }
+
     // 4. LIST: Search, filter, pagination
-    if (action === "list") {
+    if (action === "list" || action === "list-overdue") {
 
       const optionalFields = [
         "search",
@@ -208,7 +223,7 @@ Deno.serve(async (req) => {
       }
 
       const { data, error } = await adminClient.rpc(
-        "list_tickets",
+        action === "list-overdue" ? "list_overdue_tickets" : "list_tickets",
         {
           p_actor_id: actor.id,
           p_search: body.search?.trim() || null,
