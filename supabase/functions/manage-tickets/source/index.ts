@@ -294,6 +294,35 @@ Deno.serve(async (req) => {
       });
     }
 
+    // SLA EARLY WARNING: Management only (authenticated above).
+    if (action === "sla-notifications") {
+      const limit = body.limit ?? 50;
+      const offset = body.offset ?? 0;
+
+      if (
+        !Number.isInteger(limit) || limit < 1 || limit > 100 ||
+        !Number.isInteger(offset) || offset < 0 || offset > 1000000
+      ) {
+        return fail("Pagination tidak valid.", 400);
+      }
+
+      const { data, error } = await adminClient.rpc(
+        "get_sla_notifications",
+        {
+          p_actor_id: actor.id,
+          p_limit: limit,
+          p_offset: offset,
+        },
+      );
+
+      if (error) return databaseError(error);
+
+      return response({
+        success: true,
+        ...data,
+      });
+    }
+
     // 4. LIST: Search, filter, pagination
     if (action === "list" || action === "list-overdue") {
 
