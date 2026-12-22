@@ -91,6 +91,113 @@ function databaseError(error: any) {
   }
 }
 
+// Progress notifications are best-effort AFTER the database commits.
+type ProgressResult = {
+  status: "sent" | "not_sent" | "not_enabled" | "unconfirmed" | "not_required";
+  code: string;
+};
+
+async function sendProgressEmail(payload: Record<string, unknown>): Promise<ProgressResult> {
+  // Share the existing email master switch; optional progress-only off switch.
+  if (Deno.env.get("EMAIL_RECEIPTS_ENABLED") !== "true" ||
+      Deno.env.get("EMAIL_PROGRESS_ENABLED") === "false") {
+    return { status: "not_enabled", code: "EMAIL_DISABLED" };
+  }
+  let url: URL;
+  const secret = Deno.env.get("EMAIL_SERVICE_KEY");
+  try { url = new URL(Deno.env.get("EMAIL_SERVICE_URL") || ""); }
+  catch { return { status: "not_sent", code: "EMAIL_CONFIG_INVALID" }; }
+  if (!secret || url.origin !== "https://script.google.com" ||
+      !/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url.pathname) ||
+      url.username || url.password || url.search || url.hash) {
+    return { status: "not_sent", code: "EMAIL_CONFIG_INVALID" };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    let result = await fetch(url.href, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, secret }),
+      redirect: "manual", signal: controller.signal,
+    });
+    // ContentService redirects to a Google-hosted response. Never forward the secret.
+    if ([301, 302, 303].includes(result.status)) {
+      const location = result.headers.get("location");
+      if (!location) return { status: "unconfirmed", code: "EMAIL_REDIRECT_INVALID" };
+      const next = new URL(location, url);
+      if (next.origin !== "https://script.googleusercontent.com" ||
+          next.username || next.password) {
+        return { status: "unconfirmed", code: "EMAIL_REDIRECT_INVALID" };
+      }
+      await result.body?.cancel().catch(() => {});
+      result = await fetch(next.href, {
+        method: "GET", redirect: "error", signal: controller.signal,
+      });
+    }
+    if (!result.ok) return { status: "unconfirmed", code: "EMAIL_HTTP_ERROR" };
+    const outcome = await result.json();
+    if (outcome?.success === true && ["EMAIL_SENT", "EMAIL_ALREADY_SENT"].includes(outcome.code)) {
+      return { status: "sent", code: outcome.code };
+    }
+    if (outcome?.success === true && outcome.code === "EMAIL_NOT_REQUIRED") {
+      return { status: "not_sent", code: "EMAIL_NOT_REQUIRED" };
+    }
+    if (outcome?.success === false && [
+      "INVALID_REQUEST", "UNAUTHORIZED", "INVALID_TYPE", "INVALID_EMAIL",
+      "RECIPIENT_NOT_ALLOWED", "INVALID_TICKET", "INVALID_PROGRESS",
+      "SERVICE_BUSY", "EMAIL_LIMIT_REACHED", "EMAIL_COUNTER_INVALID",
+    ].includes(outcome.code)) {
+      return { status: "not_sent", code: outcome.code };
+    }
+    return { status: "unconfirmed", code: "EMAIL_DELIVERY_UNKNOWN" };
+  } catch {
+    // No automatic retry: an upstream timeout may occur after the email was sent.
+    return { status: "unconfirmed", code: "EMAIL_DELIVERY_UNKNOWN" };
+  } finally { clearTimeout(timer); }
+}
+
+async function notifyProgress(eventId: string | null): Promise<ProgressResult> {
+  if (!eventId) return { status: "not_required", code: "EMAIL_NOT_REQUIRED" };
+  let claimed = false;
+  let outcome: ProgressResult = { status: "unconfirmed", code: "EMAIL_CLAIM_UNKNOWN" };
+  try {
+    const { data: payload, error } = await adminClient.rpc("claim_progress_email", {
+      p_event_id: eventId,
+    });
+    if (error || !payload) return outcome;
+    claimed = true;
+    if (payload.type !== "progress" || payload.event_id !== eventId ||
+        payload.tampil_ke_pelapor !== true) {
+      outcome = { status: "not_sent", code: "EMAIL_PAYLOAD_INVALID" };
+    } else {
+      // Construct only from committed public history; do not send browser-supplied notes.
+      outcome = await sendProgressEmail({
+        type: "progress", event_id: payload.event_id, email: payload.email,
+        kode_tiket: payload.kode_tiket, status_lama: payload.status_lama,
+        status: payload.status, tampil_ke_pelapor: true, catatan: payload.catatan,
+      });
+    }
+  } catch {
+    outcome = { status: "unconfirmed", code: "EMAIL_DELIVERY_UNKNOWN" };
+  }
+  if (claimed) {
+    try {
+      const { data, error } = await adminClient.rpc("finish_progress_email", {
+        p_event_id: eventId, p_status: outcome.status, p_code: outcome.code,
+      });
+      if (error || data !== true) {
+        console.warn("manage-tickets: email audit result not saved");
+        return { status: "unconfirmed", code: "EMAIL_AUDIT_UNCONFIRMED" };
+      }
+    } catch {
+      console.warn("manage-tickets: email audit result unavailable");
+      return { status: "unconfirmed", code: "EMAIL_AUDIT_UNCONFIRMED" };
+    }
+  }
+  return outcome;
+}
+
 Deno.serve(async (req) => {
 
   if (req.method === "OPTIONS") {
@@ -329,7 +436,7 @@ Deno.serve(async (req) => {
 
       const { data, error } =
         await adminClient.rpc(
-          "update_ticket_status",
+          "update_ticket_status_with_notification",
           {
             p_actor_id: actor.id,
             p_kode_tiket: nomor,
@@ -342,10 +449,20 @@ Deno.serve(async (req) => {
 
       if (error) return databaseError(error);
 
+      // The ticket and audit event are committed. Email failure must not roll back
+      // the update or make the browser think saving the ticket failed.
+      const { notification_event_id, ...ticket } = data;
+      let emailNotification: ProgressResult;
+      try {
+        emailNotification = await notifyProgress(notification_event_id ?? null);
+      } catch {
+        emailNotification = { status: "unconfirmed", code: "EMAIL_DELIVERY_UNKNOWN" };
+      }
       return response({
         success: true,
         message: "Pengaduan berhasil diperbarui.",
-        tiket: data,
+        tiket: ticket,
+        email_notification: emailNotification,
       });
     }
 
