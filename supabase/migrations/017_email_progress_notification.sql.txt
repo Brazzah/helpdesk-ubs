@@ -1,0 +1,334 @@
+-- HELPDESK UBS v1.1
+-- Migration 017: Progress email notification audit and atomic claim
+-- Based on migration 012. Original update_ticket_status remains intact.
+-- No historical backfill. No email is sent by this migration.
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS public.notifikasi_email (
+    riwayat_id uuid PRIMARY KEY
+        REFERENCES public.riwayat_tiket(id) ON DELETE RESTRICT,
+    status_pengiriman text NOT NULL DEFAULT 'pending'
+        CHECK (status_pengiriman IN (
+            'pending', 'sending', 'sent', 'not_sent',
+            'not_enabled', 'unconfirmed'
+        )),
+    kode_hasil text CHECK (char_length(kode_hasil) <= 80),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    attempted_at timestamptz,
+    completed_at timestamptz
+);
+
+ALTER TABLE public.notifikasi_email ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.notifikasi_email
+FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.update_ticket_status_with_notification(
+    p_actor_id UUID,
+    p_kode_tiket TEXT,
+    p_status_baru TEXT,
+    p_catatan TEXT,
+    p_tampil_ke_pelapor BOOLEAN
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_actor public.profiles%ROWTYPE;
+    v_ticket public.pengaduan%ROWTYPE;
+    v_status_lama TEXT;
+    v_catatan TEXT;
+    v_valid BOOLEAN;
+    v_event_id UUID;
+    v_public_status_event_id UUID;
+BEGIN
+
+    -- 1. Verify active management account
+    SELECT *
+    INTO v_actor
+    FROM public.profiles
+    WHERE id = p_actor_id
+    AND aktif = TRUE
+    AND role IN ('admin', 'petugas')
+    FOR SHARE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3007',
+                MESSAGE = 'MANAGEMENT_ACCESS_DENIED';
+    END IF;
+
+    -- 2. Validate requested status
+    IF p_status_baru IS NULL
+       OR p_status_baru NOT IN (
+           'open',
+           'in-progress',
+           'waiting-confirmation',
+           'resolved'
+       )
+    THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3008',
+                MESSAGE = 'INVALID_STATUS';
+    END IF;
+
+    -- 3. Validate staff note
+    v_catatan :=
+        NULLIF(btrim(p_catatan), '');
+
+    IF char_length(v_catatan) > 2000
+       OR p_tampil_ke_pelapor IS NULL
+    THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3003',
+                MESSAGE = 'INVALID_NOTE';
+    END IF;
+
+    -- 4. Lock and retrieve ticket
+    SELECT *
+    INTO v_ticket
+    FROM public.pengaduan
+    WHERE kode_tiket = p_kode_tiket
+    AND deleted_at IS NULL
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3009',
+                MESSAGE = 'TICKET_NOT_FOUND';
+    END IF;
+
+    v_status_lama := v_ticket.status;
+
+    -- 5. Validate status transition
+    v_valid := CASE
+
+        WHEN v_status_lama = p_status_baru
+            THEN v_catatan IS NOT NULL
+
+        WHEN v_status_lama = 'open'
+            THEN p_status_baru = 'in-progress'
+
+        WHEN v_status_lama = 'in-progress'
+            THEN p_status_baru IN (
+                'waiting-confirmation',
+                'resolved'
+            )
+
+        WHEN v_status_lama = 'waiting-confirmation'
+            THEN p_status_baru IN (
+                'in-progress',
+                'resolved'
+            )
+
+        WHEN v_status_lama = 'resolved'
+            THEN p_status_baru = 'in-progress'
+
+        ELSE FALSE
+
+    END;
+
+    IF NOT v_valid THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3008',
+                MESSAGE = 'INVALID_STATUS_TRANSITION';
+    END IF;
+
+    -- 6. Update ticket
+    UPDATE public.pengaduan
+    SET
+        status = p_status_baru,
+        updated_at = clock_timestamp(),
+
+        resolved_at = CASE
+            WHEN p_status_baru = 'resolved'
+                THEN COALESCE(
+                    resolved_at,
+                    clock_timestamp()
+                )
+            ELSE NULL
+        END
+
+    WHERE id = v_ticket.id
+    RETURNING *
+    INTO v_ticket;
+
+    -- Quota trigger runs automatically
+
+    -- 7. Record public status history
+    IF v_status_lama <> p_status_baru THEN
+
+        INSERT INTO public.riwayat_tiket (
+            pengaduan_id,
+            status_lama,
+            status_baru,
+            catatan,
+            tampil_ke_pelapor,
+            petugas_id,
+            created_at
+        )
+        VALUES (
+            v_ticket.id,
+            v_status_lama,
+            p_status_baru,
+
+            CASE
+                WHEN p_tampil_ke_pelapor
+                THEN COALESCE(
+                    v_catatan,
+                    'Status pengaduan diperbarui.'
+                )
+                ELSE 'Status pengaduan diperbarui.'
+            END,
+
+            TRUE,
+            p_actor_id,
+            clock_timestamp()
+        )
+        RETURNING id INTO v_event_id;
+        v_public_status_event_id := v_event_id;
+
+    END IF;
+
+    -- 8. Save internal notes or same-status notes
+    IF v_catatan IS NOT NULL
+       AND (
+           NOT p_tampil_ke_pelapor
+           OR v_status_lama = p_status_baru
+       )
+    THEN
+
+        INSERT INTO public.riwayat_tiket (
+            pengaduan_id,
+            status_lama,
+            status_baru,
+            catatan,
+            tampil_ke_pelapor,
+            petugas_id,
+            created_at
+        )
+        VALUES (
+            v_ticket.id,
+            p_status_baru,
+            p_status_baru,
+            v_catatan,
+            p_tampil_ke_pelapor,
+            p_actor_id,
+            clock_timestamp()
+        )
+        RETURNING id INTO v_event_id;
+
+        IF NOT p_tampil_ke_pelapor THEN
+            -- Preserve the public status event, if any, below instead.
+            v_event_id := v_public_status_event_id;
+        END IF;
+
+    END IF;
+
+    -- Log the public event in the same transaction as the ticket and history.
+    IF v_event_id IS NOT NULL THEN
+        INSERT INTO public.notifikasi_email (riwayat_id)
+        VALUES (v_event_id);
+    END IF;
+
+    -- 9. Return updated ticket information
+    RETURN jsonb_build_object(
+        'notification_event_id', v_event_id,
+        'kode_tiket', v_ticket.kode_tiket,
+        'status_lama', v_status_lama,
+        'status', v_ticket.status,
+        'updated_at', v_ticket.updated_at,
+        'resolved_at', v_ticket.resolved_at,
+        'kuota_tersedia',
+            public.get_ticket_quota(
+                v_ticket.email_pelapor
+            )
+    );
+
+END;
+$$;
+
+-- Atomically claim an event once, and build the email payload only from
+-- committed public history and the stored recipient. Never use browser notes
+-- or tracking codes for notification delivery.
+CREATE OR REPLACE FUNCTION public.claim_progress_email(p_event_id uuid)
+RETURNS jsonb
+LANGUAGE sql
+VOLATILE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+    WITH claimed AS (
+        UPDATE public.notifikasi_email AS n
+        SET status_pengiriman = 'sending', attempted_at = clock_timestamp()
+        WHERE n.riwayat_id = p_event_id
+          AND n.status_pengiriman = 'pending'
+        RETURNING n.riwayat_id
+    )
+    SELECT jsonb_build_object(
+        'type', 'progress',
+        'event_id', h.id,
+        'email', t.email_pelapor,
+        'kode_tiket', t.kode_tiket,
+        'status_lama', h.status_lama,
+        'status', h.status_baru,
+        'tampil_ke_pelapor', true,
+        'catatan', h.catatan
+    )
+    FROM claimed c
+    JOIN public.riwayat_tiket h ON h.id = c.riwayat_id
+    JOIN public.pengaduan t ON t.id = h.pengaduan_id
+    WHERE h.tampil_ke_pelapor IS TRUE
+      AND h.status_lama IN ('open','in-progress','waiting-confirmation','resolved')
+      AND h.status_baru IN ('open','in-progress','waiting-confirmation','resolved');
+$$;
+
+-- Mark the claimed event terminal. Do not automatically retry an ambiguous
+-- result (the mail may have been accepted before a timeout).
+CREATE OR REPLACE FUNCTION public.finish_progress_email(
+    p_event_id uuid,
+    p_status text,
+    p_code text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF p_status IS NULL OR p_status NOT IN (
+        'sent', 'not_sent', 'not_enabled', 'unconfirmed'
+    ) OR p_code IS NULL OR p_code !~ '^[A-Z0-9_]{1,80}$' THEN
+        RAISE EXCEPTION 'INVALID_EMAIL_RESULT';
+    END IF;
+    UPDATE public.notifikasi_email
+    SET status_pengiriman = p_status,
+        kode_hasil = p_code,
+        completed_at = clock_timestamp()
+    WHERE riwayat_id = p_event_id
+      AND status_pengiriman = 'sending';
+    RETURN FOUND;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.update_ticket_status_with_notification(uuid,text,text,text,boolean)
+FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.update_ticket_status_with_notification(uuid,text,text,text,boolean)
+TO service_role;
+REVOKE ALL ON FUNCTION public.claim_progress_email(uuid)
+FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.claim_progress_email(uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.finish_progress_email(uuid,text,text)
+FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.finish_progress_email(uuid,text,text) TO service_role;
+
+COMMIT;
+
+SELECT 'Migration 017 completed' AS status;
