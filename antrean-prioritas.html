@@ -35,7 +35,7 @@
 <script src="js/supabase-config.js"></script>
 <script src="js/helpdesk-api.js"></script>
 <script src="js/management-guard.js"></script>
-<link href="css/directory-live.css" rel="stylesheet"/><link href="css/queue-live.css" rel="stylesheet"/><link href="css/ticket-actions.css" rel="stylesheet"/></head>
+<link href="css/directory-live.css" rel="stylesheet"/><link href="css/queue-live.css" rel="stylesheet"/><link href="css/ticket-actions.css?v=1.1-email" rel="stylesheet"/></head>
 <body class="bg-surface font-body-md text-on-surface antialiased">
 <nav aria-label="Navigasi Admin" class="fixed bottom-6 left-1/2 z-50 flex w-max -translate-x-1/2 items-center justify-center gap-space-xs rounded-full bg-primary px-space-sm py-space-xs shadow-lg">
 <a aria-label="Dashboard" class="flex shrink-0 items-center gap-1 rounded-full px-1.5 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-primary sm:gap-2 sm:px-4 sm:text-sm text-on-primary hover:bg-primary-container hover:text-on-primary-container" data-path="dashboard-manajemen" href="dashboard-manajemen.html">
@@ -158,7 +158,7 @@
 <label for="action-status">Status pengaduan</label><select id="action-status"></select>
 <label for="action-note">Catatan penanganan (maks. 2.000 karakter)</label><textarea id="action-note" maxlength="2000" rows="3" placeholder="Tulis hasil pemeriksaan atau tindakan petugas..."></textarea>
 <label class="ubs-check"><input id="action-public" type="checkbox" checked> Tampilkan catatan kepada pelapor</label>
-<p>Jika tidak dicentang, catatan bersifat internal; perubahan status tetap terlihat oleh pelapor.</p>
+<p class="ubs-email-help">Perubahan status dan catatan publik baru memicu notifikasi email otomatis. Catatan internal tidak dikirim; perubahan status tetap terlihat oleh pelapor. Jika email gagal, perubahan tiket tetap disimpan.</p>
 <button type="button" class="ubs-action-save" id="action-save">Simpan Perubahan</button>
 </div>
 <section id="delete-section" hidden><h3>Hapus pengaduan</h3><div class="ubs-action-form"><p>Khusus administrator untuk tiket selesai. Tiket tidak lagi tampil atau dapat dilacak. Data dan lampiran tetap tersimpan untuk audit.</p>
@@ -189,5 +189,5 @@ document.addEventListener("click", e => {
   const controls = document.getElementById("admin-topbar-controls");
   if (controls && !controls.contains(e.target)) toggleAdminPopover("");
 });
-</script><script src="js/ticket-actions.js"></script><script src="js/queue-live.js"></script></body>
+</script><script src="js/ticket-actions.js?v=1.1-email"></script><script src="js/queue-live.js"></script></body>
 </html>
