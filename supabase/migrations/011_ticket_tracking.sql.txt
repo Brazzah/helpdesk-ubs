@@ -1,3 +1,4 @@
+-- #BAGIAN_FILE - RPC pelacakan tiket dan riwayat yang dapat dilihat pelapor.
 
 -- =============================================
 -- HELPDESK UBS VERSION B
@@ -6,6 +7,7 @@
 
 BEGIN;
 
+-- #TRACK_TICKET - Cocokkan nomor dan hash untuk akses pelapor.
 CREATE FUNCTION public.track_ticket(
     p_kode_tiket TEXT,
     p_token_hash TEXT
@@ -100,6 +102,7 @@ GRANT EXECUTE ON FUNCTION public.track_ticket(
 )
 TO service_role;
 
+-- #COMMIT - Akhiri transaksi migration.
 COMMIT;
 
 SELECT 'Migration 011 completed' AS status;

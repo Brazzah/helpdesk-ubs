@@ -1,3 +1,4 @@
+/* #BAGIAN_FILE - CSS kustom antarmuka HelpDesk UBS, komponen bersama, Civitas dan manajemen. */
 /* ==========================================================================
    HelpDesk UBS - Custom Stylesheet (Urban Slate Academic Design System)
    Berjalan berdampingan dengan Bootstrap 5 & Tailwind Utility Classes tanpa mengubah tampilan asli
@@ -14,6 +15,7 @@
   --ubs-outline: #79767a;
 }
 
+/* #BASE_STYLE - Aturan dasar halaman. */
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background-color: var(--ubs-surface);
@@ -57,6 +59,7 @@ body {
   }
 }
 
+/* #FILTER_PRIORITAS - Tampilan tab prioritas dan keadaan aktif. */
 #filterTabs .filter-tab {
   background-color: #f0f3ff;
   color: #44474d;
@@ -108,6 +111,7 @@ body {
   }
 }
 
+/* #NAVBAR - Tampilan kontrol navbar manajemen. */
 .admin-header-action {
   --button-highlight: #4c5d77;
   position: relative;
@@ -129,6 +133,7 @@ body {
   top: 100%;
 }
 
+/* #BADGE_TIKET - Tampilan label status, prioritas, dan deadline. */
 .admin-ticket-badge,
 .admin-ticket-deadline {
   background-color: #eff2fc;
@@ -153,6 +158,7 @@ body {
   color: #93000a;
 }
 
+/* #MODAL - Tata letak dialog dan backdrop. */
 .dialog-pengaduan {
   width: min(calc(100% - 2rem), 36rem);
   max-height: calc(100dvh - 2rem);
@@ -173,6 +179,7 @@ body {
   position: static;
 }
 
+/* #TEMA_CIVITAS - Warna dan aturan visual portal Civitas. */
 .portal-civitas {
   --civitas-brown: var(--ubs-secondary);
   --civitas-blue: var(--ubs-primary);
@@ -232,6 +239,7 @@ body {
   font-weight: 600;
 }
 
+/* #PANEL_CIVITAS - Tata letak panel informasi. */
 .civitas-panel {
   --civitas-panel-tint: #eff2fc;
   overflow: hidden;
@@ -268,6 +276,7 @@ body {
   border-block-start: 1px solid var(--ubs-surface-high);
 }
 
+/* #INPUT_FORM - Aturan input pelacakan dan formulir pengaduan. */
 .portal-civitas #tracking-form input {
   border: 1px solid #ab978c;
   border-radius: var(--civitas-control-radius);
@@ -280,6 +289,7 @@ body {
   background-color: #fff;
 }
 
+/* #TIMELINE - Tampilan linimasa status. */
 .civitas-timeline {
   border: 1px solid var(--ubs-surface-high);
 }
@@ -290,6 +300,7 @@ body {
   color: #fff;
 }
 
+/* #TOMBOL - Gaya tombol portal Civitas. */
 .civitas-action {
   border: 1px solid transparent;
   border-radius: var(--civitas-control-radius);
@@ -403,6 +414,7 @@ a {
   50% { opacity: 0.35; }
 }
 
+/* #FOTO - Pratinjau foto dan tampilan hasil unggahan. */
 /* Optional photo attachments */
 .photo-picker,.photo-summary{display:grid;gap:.5rem;border:1px solid #d6ccc4;border-radius:.75rem;padding:.75rem;overflow-wrap:anywhere}
 .photo-picker input[type=file]{width:100%;max-width:100%;font-size:.875rem}

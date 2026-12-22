@@ -1,5 +1,7 @@
+-- #BAGIAN_FILE - Ringkasan SLA terlambat dan filter server-side.
 -- Migration 016: SLA overdue alert and server-side filtering. No table changes.
 BEGIN;
+-- #SLA_OVERDUE - Hitung tiket aktif terlambat.
 CREATE OR REPLACE FUNCTION public.get_sla_overdue_summary()
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
  SELECT jsonb_build_object('total', COUNT(*),
@@ -14,6 +16,7 @@ $$;
 REVOKE ALL ON FUNCTION public.get_sla_overdue_summary() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_sla_overdue_summary() TO service_role;
 
+-- #FILTER_SLA - Daftar pengaduan aktif yang terlampaui SLA.
 CREATE OR REPLACE FUNCTION public.list_overdue_tickets(
     p_actor_id UUID,
     p_search TEXT DEFAULT NULL,
@@ -343,4 +346,5 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.list_overdue_tickets(UUID, TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, INTEGER, INTEGER) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.list_overdue_tickets(UUID, TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, INTEGER, INTEGER) TO service_role;
+-- #COMMIT - Akhiri transaksi migration.
 COMMIT;

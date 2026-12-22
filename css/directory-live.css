@@ -1,20 +1,26 @@
+/* #BAGIAN_FILE - CSS direktori tiket dan panel detail. */
+/* #FILTER_TANGGAL - Tampilan filter rentang tanggal. */
 .ubs-date-controls { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
 .ubs-date-controls label { display:flex; flex-direction:column; gap:5px; font-size:13px; }
 .ubs-date-controls input { border:1px solid #d9dde5; background:#f7f8fc; border-radius:10px; padding:9px 12px; font:inherit; color:inherit; }
 .ubs-directory-button { border:1px solid #c8cedb; border-radius:10px; padding:8px 12px; font-weight:600; cursor:pointer; }
 .ubs-directory-button:hover { background:#edf1f8; }
 .ubs-directory-button:disabled,#page-prev:disabled,#page-next:disabled { opacity:.45; cursor:not-allowed; }
+/* #DETAIL_MODAL - Panel detail tiket dan area scroll. */
 .ubs-detail-panel { max-height:90vh; overflow-y:auto; overscroll-behavior:contain; gap:14px!important; }
 .ubs-detail-panel [id^="modal-ticket-"] { overflow-wrap:anywhere; }
 .ubs-detail-block { padding:12px 0; border-top:1px solid #e0e3eb; }
 .ubs-detail-block h3 { font-weight:700; margin-bottom:8px; }
 .ubs-detail-block p { margin:5px 0; font-size:14px; }
 .ubs-preserve { white-space:pre-wrap; overflow-wrap:anywhere; }
+/* #RIWAYAT - Kartu riwayat penanganan. */
 .ubs-history-item { border-left:2px solid #a4adbf; padding:8px 12px; margin:8px 0; background:#f6f7fa; border-radius:0 8px 8px 0; overflow-wrap:anywhere; }
 .ubs-history-item small { display:block; color:#536174; }
+/* #LAMPIRAN - Tampilan foto dan link. */
 .ubs-photo { display:inline-flex; flex-direction:column; vertical-align:top; width:calc(33.33% - 8px); min-width:100px; margin:0 8px 8px 0; gap:4px; font-size:12px; overflow-wrap:anywhere; }
 .ubs-photo img { width:100%; height:100px; object-fit:cover; border-radius:8px; background:#e9edf4; }
 .ubs-photo a { text-decoration:underline; }
 .ubs-ticket-cell { overflow-wrap:anywhere; max-width:280px; }
 
+/* #SLA_OVERDUE - Label pengaduan terlambat. */
 .ubs-overdue-label {display:block;width:max-content;max-width:100%;margin-top:6px;padding:4px 7px;border-radius:6px;background:#fce8e6;color:#8d2c24;font-size:11px;font-weight:650;}

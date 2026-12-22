@@ -1,6 +1,8 @@
+// #BAGIAN_FILE - API unggah foto: otorisasi tiket, rate limit, validasi berkas, Storage dan metadata. BACKUP FORMAT LAMA: file ZIP belum memuat patch v1.3; jangan deploy sebagai pengganti versi live.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// #CORS - Atur izin header dan metode HTTP lintas origin.
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -8,6 +10,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+// #BATAS_FOTO - Batas ukuran foto 5 MiB.
 const MAX_SIZE = 5 * 1024 * 1024;
 
 const adminClient = createClient(
@@ -25,6 +28,7 @@ const storage = adminClient.storage.from(
   "lampiran-pengaduan",
 );
 
+// #RESPONS_JSON - Bentuk respons JSON dengan status HTTP dan header keamanan/cache.
 function response(data: object, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -36,6 +40,7 @@ function response(data: object, status = 200) {
   });
 }
 
+// #SHA256 - Hitung hash SHA-256 untuk kunci pembatasan atau verifikasi identitas.
 async function sha256(value: string) {
   const hash = await crypto.subtle.digest(
     "SHA-256",
@@ -48,6 +53,7 @@ async function sha256(value: string) {
 }
 
 // Detect basic image signatures
+// #SIGNATURE_FOTO - Periksa signature JPEG, PNG atau WebP dari isi berkas.
 function detectImage(bytes: Uint8Array) {
 
   if (
@@ -97,6 +103,7 @@ function detectImage(bytes: Uint8Array) {
 }
 
 // Read request body with a strict size limit
+// #READ_FILE - Baca isi permintaan dengan batas ukuran.
 async function readFile(req: Request) {
 
   const reader = req.body?.getReader();
@@ -135,6 +142,7 @@ async function readFile(req: Request) {
   return bytes;
 }
 
+// #ENTRY_POINT - Titik masuk Edge Function; tangani OPTIONS dan POST.
 Deno.serve(async (req: Request) => {
 
   if (req.method === "OPTIONS") {
@@ -153,6 +161,7 @@ Deno.serve(async (req: Request) => {
 
   try {
 
+    // #MODE_DEMO - Periksa mode demo publik atau akses pengujian.
     // Demo mode is disabled by default. Keep development access during migration.
     const publicDemo = Deno.env.get("CIVITAS_PUBLIC_DEMO") === "true";
     if (!publicDemo) {
@@ -179,6 +188,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // #VALIDASI_KODE - Ambil dan validasi nomor/kode tiket dari header.
     // Read ticket credentials
     const kodeTiket = (
       req.headers.get("x-ticket-code") || ""
@@ -224,6 +234,7 @@ Deno.serve(async (req: Request) => {
 
     const tokenHash = await sha256(kodePelacakan);
 
+    // #OTORISASI_TIKET - Periksa hash, status dan hak unggah terhadap tiket.
     // Verify ticket access
     const { data: ticket, error: ticketError } =
       await adminClient
@@ -248,6 +259,7 @@ Deno.serve(async (req: Request) => {
       }, 403);
     }
 
+    // #RATE_LIMIT - Batasi percobaan unggah.
     // Rate limit upload attempts
     const rateKey = await sha256(
       "upload-attachment:" + ticket.id,
@@ -267,6 +279,7 @@ Deno.serve(async (req: Request) => {
       }, 429);
     }
 
+    // #SLOT_FOTO - Periksa ketersediaan slot lampiran.
     // Check existing attachments
     const { count, error: countError } =
       await adminClient
@@ -287,6 +300,7 @@ Deno.serve(async (req: Request) => {
       }, 409);
     }
 
+    // #VALIDASI_UKURAN - Tolak foto melebihi batas sebelum membaca isinya.
     // Validate size before reading the file
     const contentLength = Number(
       req.headers.get("content-length") || "0",
@@ -315,6 +329,7 @@ Deno.serve(async (req: Request) => {
       }, 400);
     }
 
+    // #VALIDASI_MIME - Bandingkan signature isi foto dengan MIME type.
     // Verify image signature and MIME type
     const image = detectImage(bytes);
 
@@ -329,6 +344,7 @@ Deno.serve(async (req: Request) => {
       }, 415);
     }
 
+    // #STORAGE_PATH - Bentuk jalur penyimpanan privat.
     // Generate private storage path
     const randomName = crypto.randomUUID()
       .replaceAll("-", "");
@@ -336,6 +352,7 @@ Deno.serve(async (req: Request) => {
     const storagePath =
       `${ticket.id}/${randomName}.${image.ext}`;
 
+    // #UPLOAD_FOTO - Unggah foto ke bucket privat.
     // Upload to private storage
     const { error: uploadError } =
       await storage.upload(
@@ -350,6 +367,7 @@ Deno.serve(async (req: Request) => {
 
     if (uploadError) throw uploadError;
 
+    // #REGISTER_FOTO - Simpan metadata dan slot; tangani kegagalan registrasi.
     // Register attachment metadata
     const { data: attachment, error: registerError } =
       await adminClient.rpc("register_attachment", {

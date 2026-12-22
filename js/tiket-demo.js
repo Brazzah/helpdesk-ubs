@@ -1,3 +1,4 @@
+// #BAGIAN_FILE - HISTORIS / DEMO LOKAL: bukan API produksi; tidak dirujuk langsung oleh HTML pada ZIP ini.
 const awalanTiketDemo = 'helpdesk_ubs_tiket_demo:';
 
 const contohTiketDemo = [
@@ -6,11 +7,13 @@ const contohTiketDemo = [
   { nomor: 'UBS-DEMO-03', kode: 'DEMO-SELESAI', kategori: 'Layanan Perpustakaan', prioritas: 'Rendah', tahap: ['Diterima', 'Sedang Diproses', 'Selesai'] },
 ];
 
+// #KODE_DEMO - Bentuk kode acak untuk simulasi.
 function teksAcak(jumlahByte) {
   const byteAcak = crypto.getRandomValues(new Uint8Array(jumlahByte));
   return Array.from(byteAcak, byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 
+// #CREATE_DEMO - Buat tiket di penyimpanan lokal.
 async function buatTiket({ email, kategori, judul, deskripsi, urgensi }) {
   const validasi = validasiTiketInput({ kategori, judul, deskripsi });
   const emailPelapor = typeof email === 'string' ? email.trim().toLowerCase() : '';
@@ -48,6 +51,7 @@ async function buatTiket({ email, kategori, judul, deskripsi, urgensi }) {
   return tiket;
 }
 
+// #TRACK_DEMO - Cari tiket simulasi secara lokal.
 async function lacakTiket({ nomor, kode }) {
   nomor = nomor.trim().toUpperCase();
   kode = kode.trim().toUpperCase();

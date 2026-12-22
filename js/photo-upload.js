@@ -1,11 +1,14 @@
+// #BAGIAN_FILE - Pemilih foto dan unggah lampiran secara berurutan.
 (() => {
   'use strict';
+  // #INPUT_FOTO - Simpan referensi input, daftar foto, dan state penguncian.
   const input=document.getElementById('complaint-photos');
   const list=document.getElementById('photo-list');
   const error=document.getElementById('photo-error');
   const count=document.getElementById('photo-count');
   const entries=[];
   let locked=false;
+  // #PREVIEW_FOTO - Render pratinjau, jumlah foto, dan tombol hapus.
   function render(){
     list.replaceChildren();
     entries.forEach((entry,i)=>{
@@ -18,7 +21,9 @@
     });
     count.textContent=entries.length+'/3 foto dipilih';input.disabled=locked||entries.length===3;
   }
+  // #RESET_FOTO - Lepas object URL dan kosongkan pilihan.
   function clear(){for(const entry of entries)URL.revokeObjectURL(entry.url);entries.length=0;input.value='';error.hidden=true;render();}
+  // #VALIDASI_FOTO - Periksa jenis, ukuran, nama, dan batas jumlah foto.
   input.addEventListener('change',()=>{
     if(locked)return;
     const files=Array.from(input.files||[]);input.value='';
@@ -27,6 +32,7 @@
     error.hidden=true;for(const file of files)entries.push({file,url:URL.createObjectURL(file)});render();
   });
   window.photoPicker={files:()=>entries.map(e=>e.file),lock:value=>{locked=value;render();},clear};
+  // #UPLOAD_FOTO - Unggah foto satu per satu dan laporkan hasil setiap berkas.
   window.uploadTicketPhotos=async(tiket,files,onProgress)=>{
     const results=[];
     for(const [index,file] of files.entries()){

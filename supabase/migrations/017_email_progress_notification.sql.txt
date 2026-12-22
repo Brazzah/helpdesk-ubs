@@ -1,9 +1,11 @@
+-- #BAGIAN_FILE - Pencatatan dan klaim event email pembaruan secara atomik.
 -- HELPDESK UBS v1.1
 -- Migration 017: Progress email notification audit and atomic claim
 -- Based on migration 012. Original update_ticket_status remains intact.
 -- No historical backfill. No email is sent by this migration.
 BEGIN;
 
+-- #SCHEMA - Definisi tabel dan constraint.
 CREATE TABLE IF NOT EXISTS public.notifikasi_email (
     riwayat_id uuid PRIMARY KEY
         REFERENCES public.riwayat_tiket(id) ON DELETE RESTRICT,
@@ -22,6 +24,7 @@ ALTER TABLE public.notifikasi_email ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.notifikasi_email
 FROM PUBLIC, anon, authenticated, service_role;
 
+-- #UPDATE_EMAIL - Simpan perubahan status sekaligus event notifikasi bila diperlukan.
 CREATE OR REPLACE FUNCTION public.update_ticket_status_with_notification(
     p_actor_id UUID,
     p_kode_tiket TEXT,
@@ -257,6 +260,7 @@ $$;
 -- Atomically claim an event once, and build the email payload only from
 -- committed public history and the stored recipient. Never use browser notes
 -- or tracking codes for notification delivery.
+-- #CLAIM_EMAIL - Klaim event sekali dan susun payload dari data tersimpan.
 CREATE OR REPLACE FUNCTION public.claim_progress_email(p_event_id uuid)
 RETURNS jsonb
 LANGUAGE sql
@@ -291,6 +295,7 @@ $$;
 
 -- Mark the claimed event terminal. Do not automatically retry an ambiguous
 -- result (the mail may have been accepted before a timeout).
+-- #AUDIT_EMAIL - Simpan hasil pengiriman event.
 CREATE OR REPLACE FUNCTION public.finish_progress_email(
     p_event_id uuid,
     p_status text,
@@ -329,6 +334,7 @@ REVOKE ALL ON FUNCTION public.finish_progress_email(uuid,text,text)
 FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.finish_progress_email(uuid,text,text) TO service_role;
 
+-- #COMMIT - Akhiri transaksi migration.
 COMMIT;
 
 SELECT 'Migration 017 completed' AS status;

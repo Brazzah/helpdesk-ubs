@@ -1,3 +1,5 @@
+/* #BAGIAN_FILE - CSS form penanganan, soft delete dan pesan hasil tindakan. */
+/* #FORM_TINDAKAN - Tata letak form status dan catatan. */
 .ubs-action-form {display:flex;flex-direction:column;gap:10px;}
 .ubs-action-form label {font-size:13px;font-weight:600;}
 .ubs-action-form select,.ubs-action-form textarea {width:100%;border:1px solid #c8cedb;background:#f7f8fc;color:#202b3b;border-radius:9px;padding:10px;font:inherit;}
@@ -7,6 +9,7 @@
 .ubs-action-save,.ubs-action-delete {border:0;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer;background:#607189;color:white;}
 .ubs-action-delete {background:#a63e36;}
 .ubs-action-save:disabled,.ubs-action-delete:disabled,.ubs-detail-panel button:disabled {opacity:.5;cursor:not-allowed;}
+/* #SOFT_DELETE - Pemisah visual bagian penghapusan. */
 #delete-section {border-top:1px solid #e3d1cf;padding-top:14px;margin-top:14px;}
 #action-message:not(:empty),#ticket-action-notice:not(:empty) {padding:10px 12px;border-radius:9px;background:#edf1f6;color:#334155;font-size:13px;overflow-wrap:anywhere;}
 #action-message[data-kind=error] {background:#fce8e6;color:#8d2c24;}

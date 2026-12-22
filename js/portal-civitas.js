@@ -1,6 +1,8 @@
+// #BAGIAN_FILE - Navigasi portal Civitas, bantuan, dan penanda bagian aktif.
 const tombolBantuan = document.getElementById('btn-topbar-help');
 const bantuan = document.getElementById('popover-help');
 
+// #POPOVER_BANTUAN - Atur keadaan popover panduan.
 function tampilkanBantuan(terbuka) {
   bantuan.classList.toggle('hidden', !terbuka);
   tombolBantuan.setAttribute('aria-expanded', String(terbuka));
@@ -17,11 +19,13 @@ document.addEventListener('keydown', event => {
   }
 });
 
+// #NAVIGASI - Petakan link navigasi ke bagian halaman.
 const tautanDashboard = Array.from(document.querySelectorAll('#dashboard-nav a'));
 const bagianDashboard = tautanDashboard.map(tautan => document.getElementById(tautan.hash.slice(1)));
 const posisiAwalBagian = bagian => parseFloat(getComputedStyle(bagian).scrollMarginTop);
 let tujuanGulir = bagianDashboard.find(bagian => `#${bagian.id}` === location.hash);
 
+// #NAVIGASI_AKTIF - Perbarui penanda navigasi berdasarkan bagian aktif.
 function tandaiBagian(aktif) {
   for (const [indeks, tautan] of tautanDashboard.entries()) {
     if (bagianDashboard[indeks] === aktif) tautan.setAttribute('aria-current', 'location');
@@ -29,6 +33,7 @@ function tandaiBagian(aktif) {
   }
 }
 
+// #SCROLL - Sinkronkan penanda dengan posisi gulir.
 function perbaruiBagianAktif() {
   const batasGulir = Math.max(0, document.documentElement.scrollHeight - innerHeight);
   if (tujuanGulir) {
@@ -49,6 +54,7 @@ function perbaruiBagianAktif() {
   tandaiBagian(aktif ?? bagianDashboard[0]);
 }
 
+// #HASH_NAVIGATION - Sinkronkan tujuan navigasi dari URL.
 function tandaiTujuanTautan() {
   tujuanGulir = bagianDashboard.find(bagian => `#${bagian.id}` === location.hash);
   if (tujuanGulir) tandaiBagian(tujuanGulir);

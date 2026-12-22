@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- #BAGIAN_FILE - Halaman login khusus admin/petugas menggunakan API Supabase. -->
 
 <html class="auth-page" data-transover-options-loaded="true" lang="id">
 <head>
@@ -31,6 +32,7 @@
 <div class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none" id="toast-container"></div>
 <!-- Main Login Card (Split Layout) -->
 <div class="relative grid grid-cols-1 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-md lg:grid-cols-12">
+<!-- #IDENTITAS - Panel informasi dan logo aplikasi. -->
 <!-- Panel Kiri: Identitas & Informasi -->
 <div class="flex flex-col gap-6 border-b border-slate-200/80 bg-[#5E5653] p-7 sm:p-9 lg:col-span-5 lg:border-b-0 lg:border-r" data-purpose="brand-panel">
 <div>
@@ -62,6 +64,7 @@
             </p>
 </aside>
 </div>
+<!-- #FORM_LOGIN - Form identitas dan kata sandi pengguna manajemen. -->
 <!-- RIGHT PANEL: Login Form -->
 <section class="flex flex-col justify-center bg-white p-7 sm:p-9 lg:col-span-7" data-purpose="form-panel">
 <div class="mb-6 w-full rounded-lg bg-ubs-primary px-4 py-3 text-center text-xs font-semibold text-white shadow-sm">
@@ -86,6 +89,7 @@
 <input autocomplete="username" class="w-full pl-10 pr-3 py-2.5 rounded-lg border border-ubs-border bg-slate-50/50 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-ubs-primary focus:ring-1 focus:ring-ubs-primary transition-all" id="login-identifier" placeholder="Contoh: ADM-0001 atau PTG-0001" required="" type="text"/>
 </div>
 </div>
+<!-- #PASSWORD - Input kata sandi dan pengaturan visibilitas. -->
 <!-- Password with Visibility Toggle (Requirement 2) -->
 <div class="flex flex-col gap-1.5">
 <div class="flex flex-wrap items-center justify-between gap-1">
@@ -109,6 +113,7 @@
 
 </section>
 </div>
+<!-- #LOGIN_CONTROLLER - Logika submit login, pesan, dan interaksi form. -->
 <!-- JAVASCRIPT CONTROLLERS -->
 <script>
         function showToast(message, type = "info") {

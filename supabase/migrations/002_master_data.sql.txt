@@ -1,3 +1,4 @@
+-- #BAGIAN_FILE - Master kategori pengaduan dan target SLA.
 -- =============================================
 -- HELPDESK UBS VERSION B
 -- Migration 002: Master Data
@@ -68,6 +69,7 @@ GRANT SELECT ON TABLE
     public.pengaturan_sla
 TO service_role;
 
+-- #COMMIT - Akhiri transaksi migration.
 COMMIT;
 
 SELECT 'Migration 002 completed' AS status;

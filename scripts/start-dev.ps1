@@ -1,3 +1,4 @@
+# #BAGIAN_FILE - Skrip PowerShell untuk memulai lingkungan pengembangan lokal.
 # Run from PowerShell: powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-dev.ps1
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot

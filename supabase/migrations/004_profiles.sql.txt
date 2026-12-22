@@ -1,3 +1,4 @@
+-- #BAGIAN_FILE - Query pemeriksaan RLS dan privilege tabel (bukan DDL pembuatan profiles).
 SELECT
     tablename,
     rowsecurity AS rls_enabled,

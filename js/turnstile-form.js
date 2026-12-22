@@ -1,14 +1,17 @@
+// #BAGIAN_FILE - HISTORIS / CAPTCHA: modul Turnstile tidak dirujuk langsung oleh HTML pada ZIP ini.
 (() => {
   'use strict';
   const container = document.getElementById('turnstile-widget');
   const status = document.getElementById('captcha-status');
   const retry = document.getElementById('captcha-retry');
   let loading, widget = null, token = '', generation = 0, active = false, consumed = false;
+  // #CAPTCHA_STATUS - Tampilkan pesan dan opsi percobaan ulang.
   function message(text, state = 'pending', canRetry = false) {
     status.textContent = text;
     status.dataset.state = state;
     retry.hidden = !canRetry;
   }
+  // #CAPTCHA_LOAD - Muat script Turnstile jika diperlukan.
   function load() {
     if (window.turnstile?.render) return Promise.resolve(window.turnstile);
     if (loading) return loading;
@@ -32,6 +35,7 @@
     if (widget !== null) {try {window.turnstile.remove(widget);} catch {} widget = null;}
     container.replaceChildren();
   }
+  // #CAPTCHA_RENDER - Tampilkan widget untuk percobaan baru.
   async function open() {
     close();active = true;
     const current = generation;
@@ -59,6 +63,7 @@
       if (widget === undefined || widget === null) throw new Error('Widget tidak tersedia.');
     } catch {if (valid()) {token='';message('Verifikasi tidak dapat dimuat. Periksa koneksi dan Site Key.', 'error', true);}}
   }
+  // #CAPTCHA_TOKEN - Ambil token dari widget.
   function take() {
     if (!active || consumed || !token) return '';
     if (widget !== null && window.turnstile?.isExpired?.(widget)) {token='';message('Verifikasi kedaluwarsa. Ulangi verifikasi.', 'error', true);return '';}

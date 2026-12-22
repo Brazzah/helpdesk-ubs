@@ -1,3 +1,4 @@
+// #BAGIAN_FILE - Peringatan SLA terlampaui saat login manajemen.
 (() => {
   "use strict";
   const key = "helpdesk_ubs_sla_login_pending";
@@ -7,6 +8,7 @@
   const close = () => modal.close();
   $("sla-close").addEventListener("click", close);
   $("sla-later").addEventListener("click", close);
+  // #SLA_OVERDUE - Ambil ringkasan tiket aktif terlambat dan tampilkan dialog jika perlu.
   async function check() {
     if (checking || sessionStorage.getItem(key) !== "1") return;
     checking = true;
@@ -23,6 +25,7 @@
       $("sla-alert-status").textContent = "Peringatan SLA belum dapat diperiksa. Klik Perbarui Data untuk mencoba lagi.";
     } finally { checking = false; }
   }
+  // #AUTH_EVENT - Jalankan pemeriksaan setelah sesi diverifikasi.
   document.addEventListener("ubs:management-verified", check);
   $("dashboard-refresh").addEventListener("click", check);
 })();

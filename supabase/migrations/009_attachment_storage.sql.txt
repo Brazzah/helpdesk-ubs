@@ -1,3 +1,4 @@
+-- #BAGIAN_FILE - Slot lampiran dan constraint keunikan per tiket.
 -- =============================================
 -- HELPDESK UBS VERSION B
 -- Migration 009: Attachment Slots
@@ -37,6 +38,7 @@ ALTER TABLE public.lampiran_tiket
 ADD CONSTRAINT uq_lampiran_slot
 UNIQUE (pengaduan_id, slot);
 
+-- #COMMIT - Akhiri transaksi migration.
 COMMIT;
 
 SELECT 'Migration 009 completed' AS status;

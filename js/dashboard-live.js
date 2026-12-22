@@ -1,12 +1,16 @@
+// #BAGIAN_FILE - Dashboard manajemen: statistik dan daftar pengaduan terbaru dari backend.
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
+  // #LABEL_STATUS - Pemetaan status dan prioritas ke bahasa antarmuka.
   const labels = { open: "Diterima", "in-progress": "Sedang Diproses", "waiting-confirmation": "Menunggu Konfirmasi", resolved: "Selesai" };
   const priorities = { high: "Tinggi", medium: "Sedang", low: "Rendah" };
+  // #FORMAT_WAKTU - Format waktu pembaruan dan tanggal tiket.
   const formatDate = value => {
     const date = new Date(value);
     return Number.isFinite(date.getTime()) && value ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(date) + " WIB" : "—";
   };
+  // #STATISTIK - Hitung persentase dari jumlah tiket dan total.
   const percent = (count, total) => total > 0 ? Math.min(100, Math.max(0, count / total * 100)) : 0;
   const pctLabel = (count, total) => total ? new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(percent(count, total)) + "%" : "—";
   function el(tag, cls, value) {
@@ -15,6 +19,7 @@
     if (value !== undefined) node.textContent = value;
     return node;
   }
+  // #RENDER_DASHBOARD - Isi kartu metrik, distribusi status, SLA, dan pengaduan terbaru.
   function render(data) {
     const s = data?.statistik;
     const keys = ["total", "aktif", "resolved", "open", "in_progress", "waiting_confirmation", "high_aktif", "sla_terlampaui"];
@@ -51,10 +56,12 @@
     document.querySelectorAll("[data-admin-unit]").forEach(n => n.textContent = `${user?.identitas || "—"} · ${user?.role === "admin" ? "Administrator" : "Petugas"}`);
     $("dashboard-status").textContent = "Data Supabase · Terakhir diperbarui: " + formatDate(new Date());
   }
+  // #AUTH_EVENT - Render setelah sesi manajemen berhasil diverifikasi.
   document.addEventListener("ubs:dashboard-verified", event => {
     try { render(event.detail); }
     catch (error) { $("dashboard-status").textContent = error.message + " Klik Perbarui Data."; }
   });
+  // #REFRESH - Ambil data terbaru tanpa reload halaman.
   $("dashboard-refresh").addEventListener("click", async () => {
     const button = $("dashboard-refresh");
     if (button.disabled) return;

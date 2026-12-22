@@ -1,3 +1,4 @@
+-- #BAGIAN_FILE - Perhitungan prioritas otomatis dan SLA menggunakan trigger.
 
 -- =============================================
 -- HELPDESK UBS VERSION B
@@ -7,6 +8,7 @@
 BEGIN;
 
 -- 1. Automatic priority calculation
+-- #PRIORITAS - Hitung prioritas berdasarkan aturan pengaduan.
 CREATE FUNCTION public.calculate_ticket_priority(
     p_kategori TEXT,
     p_urgensi TEXT,
@@ -58,6 +60,7 @@ $$;
 
 
 -- 2. Assign priority and SLA before insertion
+-- #SLA - Tetapkan prioritas dan target waktu saat insert.
 CREATE FUNCTION public.assign_ticket_sla()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -133,6 +136,7 @@ GRANT EXECUTE ON FUNCTION
     )
 TO service_role;
 
+-- #COMMIT - Akhiri transaksi migration.
 COMMIT;
 
 SELECT 'Migration 007 completed' AS status;

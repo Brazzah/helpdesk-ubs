@@ -1,3 +1,4 @@
+-- #BAGIAN_FILE - Kuota maksimal tiga tiket aktif per email; alokasi slot atomik.
 
 -- =============================================
 -- HELPDESK UBS VERSION B
@@ -59,6 +60,7 @@ ON public.pengaduan (
 WHERE kuota_slot IS NOT NULL;
 
 -- 5. Automatic quota allocation
+-- #KUOTA - Alokasi atau pelepasan slot berdasarkan status.
 CREATE FUNCTION public.manage_ticket_quota()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -157,6 +159,7 @@ FOR EACH ROW
 EXECUTE FUNCTION public.manage_ticket_quota();
 
 -- 7. Function to calculate remaining quota
+-- #SISA_KUOTA - Hitung slot tersedia.
 CREATE FUNCTION public.get_ticket_quota(
     p_email TEXT
 )
@@ -185,6 +188,7 @@ GRANT EXECUTE ON FUNCTION
     public.get_ticket_quota(TEXT)
 TO service_role;
 
+-- #COMMIT - Akhiri transaksi migration.
 COMMIT;
 
 SELECT 'Migration 006 completed' AS status;

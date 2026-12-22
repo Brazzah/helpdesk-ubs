@@ -1,3 +1,4 @@
+-- #BAGIAN_FILE - Query verifikasi hak akses fungsi database (bukan DDL pembuatan replay token).
 SELECT
     p.proname AS function_name,
     p.prosecdef AS security_definer,

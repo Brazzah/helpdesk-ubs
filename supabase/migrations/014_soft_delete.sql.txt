@@ -1,3 +1,4 @@
+-- #BAGIAN_FILE - Soft delete khusus admin dengan alasan dan riwayat audit.
 
 -- =============================================
 -- HELPDESK UBS VERSION B
@@ -14,6 +15,7 @@ ON DELETE SET NULL;
 
 
 -- 2. Soft delete function
+-- #SOFT_DELETE - Verifikasi admin, status selesai, alasan dan catat audit.
 CREATE FUNCTION public.soft_delete_ticket(
     p_actor_id UUID,
     p_kode_tiket TEXT,
@@ -137,6 +139,7 @@ GRANT EXECUTE ON FUNCTION public.soft_delete_ticket(
 )
 TO service_role;
 
+-- #COMMIT - Akhiri transaksi migration.
 COMMIT;
 
 SELECT 'Migration 014 completed' AS status;

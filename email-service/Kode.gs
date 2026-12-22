@@ -1,8 +1,11 @@
+// #BAGIAN_FILE - Layanan Google Apps Script: nota awal dan pembaruan status melalui MailApp. BACKUP FORMAT LAMA: validator belum mendukung v1.3.
 // HelpDesk UBS v1.1 - Receipt + progress notifications.
 // Keep existing Script Properties: EMAIL_SERVICE_KEY, EMAIL_ALLOW_ALL,
 // ALLOWED_RECIPIENTS, EMAIL_DATE, EMAIL_COUNT. No secrets in source.
+// #KUOTA_EMAIL - Batas internal 80 percobaan per hari, bersama untuk nota awal dan email progres.
 const DAILY_EMAIL_LIMIT = 80;
 const PORTAL_URL = 'https://helpdesk-ubs.vercel.app/';
+// #LABEL_STATUS - Pemetaan status dan kategori untuk isi email.
 const STATUS_LABEL = {
   open: 'Diterima',
   'in-progress': 'Sedang Diproses',
@@ -15,6 +18,7 @@ const CATEGORY_LABEL = {
   administrasi: 'Administrasi & Keuangan',
   perpustakaan: 'Layanan Perpustakaan'
 };
+// #ANTI_DUPLIKAT - Kunci event sementara untuk mengurangi risiko pengiriman berulang.
 const EVENT_PREFIX = 'PROGRESS_EVENT_';
 const EVENT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -24,11 +28,13 @@ function jsonResponse(data) {
 }
 function result(success, code) { return jsonResponse({success, code}); }
 function own(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
+// #ESCAPE_HTML - Lindungi template HTML dari karakter khusus pada teks catatan.
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, c => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
   })[c]);
 }
+// #ENTRY_POINT - Terima POST dari backend dan validasi request serta secret.
 function doPost(e) {
   try {
     const props = PropertiesService.getScriptProperties();
@@ -47,6 +53,7 @@ function doPost(e) {
     const type = data.type === undefined ? 'receipt' : data.type;
     if (!['receipt', 'progress'].includes(type)) return result(false, 'INVALID_TYPE');
     if (type === 'receipt' && e.postData.length > 4096) return result(false, 'INVALID_REQUEST');
+    // #VALIDASI_PENERIMA - Normalisasi email dan periksa allowlist jika mode publik tidak aktif.
     const email = String(data.email || '').trim().toLowerCase();
     const allowAll = props.getProperty('EMAIL_ALLOW_ALL') === 'true';
     const allowed = (props.getProperty('ALLOWED_RECIPIENTS') || '')
@@ -55,9 +62,11 @@ function doPost(e) {
       return result(false, 'INVALID_EMAIL');
     }
     if (!allowAll && !allowed.includes(email)) return result(false, 'RECIPIENT_NOT_ALLOWED');
+    // #VALIDASI_NOMOR - Periksa format nomor tiket sebelum menyiapkan email.
     const nomor = String(data.kode_tiket || '');
     if (!/^UBS-[0-9A-F]{12}$/.test(nomor)) return result(false, 'INVALID_TICKET');
     let mail, eventKey = null;
+    // #EMAIL_NOTA - Susun nota awal dengan nomor dan kode pelacakan pribadi.
     if (type === 'receipt') {
       const kode = String(data.kode_pelacakan || '');
       const prioritas = data.prioritas;
@@ -74,6 +83,7 @@ function doPost(e) {
         htmlBody: buatNota(nomor, kode, CATEGORY_LABEL[data.kategori], prioritas, sla, kuota)
       };
     } else {
+      // #EMAIL_PROGRES - Gunakan data riwayat dari backend; jangan sertakan kode pribadi atau catatan internal.
       // Only trusted backend may create this payload from committed ticket history.
       // Never send raw tracking code, email supplied by the browser, or internal notes.
       const eventId = String(data.event_id || '').toLowerCase();
@@ -106,12 +116,14 @@ function doPost(e) {
         htmlBody: buatPembaruan(nomor, previousText, statusText, note, message)
       };
     }
+    // #LOCK_EMAIL - Cegah persaingan pembaruan counter dan status event.
     const lock = LockService.getScriptLock();
     if (!lock.tryLock(5000)) return result(false, 'SERVICE_BUSY');
     try {
       const now = new Date();
       const today = Utilities.formatDate(now, 'Asia/Jakarta', 'yyyy-MM-dd');
       const savedDate = props.getProperty('EMAIL_DATE');
+      // #RESET_KUOTA - Hitung percobaan pada tanggal WIB yang berjalan; hari baru mulai dari nol.
       const sent = savedDate === today ? Number(props.getProperty('EMAIL_COUNT') || 0) : 0;
       if (!Number.isSafeInteger(sent) || sent < 0) return result(false, 'EMAIL_COUNTER_INVALID');
       // Bound the temporary event store. Permanent dedup belongs in the database.
@@ -128,13 +140,16 @@ function doPost(e) {
         if (old && old.indexOf('sent:') === 0) return result(true, 'EMAIL_ALREADY_SENT');
         if (old) return result(false, 'EMAIL_DELIVERY_UNKNOWN');
       }
+      // #KUOTA_EMAIL - Periksa batas internal dan sisa kuota MailApp.
       if (sent >= DAILY_EMAIL_LIMIT || MailApp.getRemainingDailyQuota() < 1) {
         return result(false, 'EMAIL_LIMIT_REACHED');
       }
+      // #RESERVASI_EMAIL - Catat percobaan sebelum mengirim agar pembatasan tetap berlaku.
       const reservation = {EMAIL_DATE: today, EMAIL_COUNT: String(sent + 1)};
       if (eventKey) reservation[eventKey] = 'reserved:' + now.getTime();
       props.setProperties(reservation);
       // Count attempts, not only successes. Do not automatically retry an ambiguous send.
+      // #MAILAPP - Kirim email dan kembalikan hasil layanan.
       try { MailApp.sendEmail(mail); }
       catch (_) { return result(false, eventKey ? 'EMAIL_DELIVERY_UNKNOWN' : 'EMAIL_SERVICE_ERROR'); }
       if (eventKey) {
@@ -146,6 +161,7 @@ function doPost(e) {
   } catch (_) { return result(false, 'EMAIL_SERVICE_ERROR'); }
 }
 
+// #TEMPLATE_EMAIL - Kerangka visual email HelpDesk UBS.
 function emailLayout(heading, content) {
   return `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #ddd;border-radius:12px;overflow:hidden;background:#fff;">
     <div style="background:#5e5651;color:white;padding:28px;text-align:center;">
@@ -158,12 +174,14 @@ function emailLayout(heading, content) {
 function row(label, value) {
   return `<tr><td style="padding:10px;">${escapeHtml(label)}</td><td><b>${escapeHtml(value)}</b></td></tr>`;
 }
+// #TEMPLATE_NOTA - Template HTML bukti penerimaan.
 function buatNota(nomor, kode, kategori, prioritas, sla, kuota) {
   return emailLayout('BUKTI PENERIMAAN PENGADUAN', `<h3 style="color:#15803d;">Pengaduan Berhasil Diterima</h3>
     <p>Halo Civitas UBS,</p><p>Pengaduan Anda telah diterima oleh sistem.</p>
     <div style="background:#f5f5f5;padding:20px;border-radius:8px;"><p>Nomor Tiket</p><h2>${escapeHtml(nomor)}</h2><p>Kode Pelacakan Pribadi</p><b style="font-family:monospace;overflow-wrap:anywhere;">${escapeHtml(kode)}</b></div>
     <table style="width:100%;margin-top:20px;border-collapse:collapse;">${row('Kategori',kategori)}${row('Prioritas',prioritas.toUpperCase())}${row('Target SLA',sla+' jam')}${row('Status','Diterima')}${row('Sisa Kuota',kuota+'/3')}</table>`);
 }
+// #TEMPLATE_PROGRES - Template HTML perubahan status dan catatan publik.
 function buatPembaruan(nomor, previous, status, note, message) {
   const noteHtml = note ? `<div style="background:#f5f5f5;padding:16px;margin-top:18px;border-radius:8px;overflow-wrap:anywhere;"><b>Catatan Petugas</b><p>${escapeHtml(note).replace(/\r\n|\r|\n/g,'<br>')}</p></div>` : '';
   return emailLayout('PEMBARUAN PENGADUAN', `<h3 style="color:${status === 'Selesai' ? '#15803d' : '#5e5651'};">${escapeHtml(status)}</h3><p>Halo Civitas UBS,</p><p>${escapeHtml(message)}</p>

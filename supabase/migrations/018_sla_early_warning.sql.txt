@@ -1,6 +1,8 @@
+-- #BAGIAN_FILE - RPC notifikasi SLA mendekati tenggat dan terlambat; tidak menambah tabel.
 -- Migration 018: read-only SLA notifications for management.
 BEGIN;
 
+-- #SLA_EARLY_WARNING - Hitung sisa waktu server dan daftar notifikasi.
 CREATE OR REPLACE FUNCTION public.get_sla_notifications(
     p_actor_id uuid,
     p_limit integer DEFAULT 50,
@@ -71,4 +73,5 @@ REVOKE ALL ON FUNCTION public.get_sla_notifications(uuid, integer, integer)
 GRANT EXECUTE ON FUNCTION public.get_sla_notifications(uuid, integer, integer)
     TO service_role;
 
+-- #COMMIT - Akhiri transaksi migration.
 COMMIT;

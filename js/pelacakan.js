@@ -1,3 +1,5 @@
+// #BAGIAN_FILE - Interaksi pelacakan Civitas, linimasa progres dan unduhan bukti.
+// #FORM_TRACKING - Referensi form dan elemen hasil pelacakan.
 const formLacak = document.getElementById('tracking-form');
 const hasilLacak = document.getElementById('tracking-result');
 const pesanLacak = document.getElementById('tracking-message');
@@ -9,12 +11,14 @@ function setTeks(id, nilai) {
   document.getElementById(id).textContent = nilai;
 }
 
+// #RENDER_TRACKING - Tampilkan nomor, isi, kuota, status, prioritas, dan SLA.
 function tampilkanTiket(tiket) {
   setTeks('tracking-number', tiket.nomor);
   setTeks('tracking-subject', tiket.judul);
   setTeks('tracking-description', tiket.deskripsi);
   setTeks('tracking-quota', `${tiket.kuota}/3`);
   setTeks('tracking-sla-note', tiket.terlambat ? 'Target SLA telah terlampaui.' : 'Target SLA belum terlampaui.');
+  // #LAMPIRAN - Tampilkan tautan sementara lampiran yang tersedia.
   const lampiran = document.getElementById('tracking-attachments');
   lampiran.replaceChildren();
   const label = document.createElement('strong');
@@ -35,6 +39,7 @@ function tampilkanTiket(tiket) {
   setTeks('tracking-date', waktuTiket(tiket.dibuatPada));
   setTeks('tracking-deadline', waktuTiket(tiket.targetSla));
 
+  // #TIMELINE - Tandai tahapan penanganan dan waktu tiap status.
   for (const tahap of hasilLacak.querySelectorAll('[data-tahap]')) {
     const aktif = tahap.dataset.tahap === tiket.status;
     const kegiatan = tiket.riwayat.findLast(item => item.status === tahap.dataset.tahap);
@@ -48,6 +53,7 @@ function tampilkanTiket(tiket) {
     tahap.querySelector('[data-waktu]').textContent = kegiatan ? waktuTiket(kegiatan.waktu) : dilewati ? 'Tidak diperlukan' : 'Menunggu';
   }
 
+  // #RIWAYAT_PUBLIK - Render riwayat yang dikembalikan API kepada pelapor.
   riwayat.replaceChildren(...tiket.riwayat.map(kegiatan => {
     const baris = document.createElement('li');
     baris.className = 'border-l-2 border-primary-container pl-3';
@@ -65,6 +71,7 @@ function tampilkanTiket(tiket) {
   hasilLacak.hidden = false;
 }
 
+// #TRACK_TICKET - Kirim form dan cegah respons lama menimpa hasil terbaru.
 formLacak.addEventListener('submit', async event => {
   event.preventDefault();
   const urutan = ++permintaanTerakhir;
@@ -86,12 +93,14 @@ formLacak.addEventListener('submit', async event => {
   }
 });
 
+// #ISI_OTOMATIS - Gunakan nomor dan kode dari nota yang baru dibuat.
 function lacakDenganIsian(tiket) {
   formLacak.elements.nomor.value = tiket.nomor;
   formLacak.elements.kode.value = tiket.kode;
   formLacak.requestSubmit();
 }
 
+// #BUKTI_PNG - Unduh kembali bukti dari tiket yang berhasil dilacak.
 document.getElementById('btn-download-tracked').addEventListener('click', async event => {
   const tombol = event.currentTarget;
   tombol.disabled = true;

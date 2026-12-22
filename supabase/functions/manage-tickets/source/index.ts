@@ -1,6 +1,8 @@
+// #BAGIAN_FILE - API manajemen: autentikasi, daftar/detail, SLA, pembaruan, soft delete, dan email progres. BACKUP FORMAT LAMA: file ZIP belum memuat patch v1.3; jangan deploy sebagai pengganti versi live.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// #CORS - Atur izin header dan metode HTTP lintas origin.
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -8,6 +10,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+// #ENV - Baca konfigurasi server dari environment; jangan memublikasikan service role key.
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -35,6 +38,7 @@ const storage = adminClient.storage.from(
   "lampiran-pengaduan",
 );
 
+// #RESPONS_JSON - Bentuk respons JSON dengan status HTTP dan header keamanan/cache.
 function response(data: object, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -53,6 +57,7 @@ function fail(message: string, status: number) {
   }, status);
 }
 
+// #ERROR_DATABASE - Terjemahkan kesalahan database ke respons API.
 function databaseError(error: any) {
 
   switch (error.code) {
@@ -97,6 +102,7 @@ type ProgressResult = {
   code: string;
 };
 
+// #EMAIL_PROGRES - Panggil Apps Script setelah pembaruan tersimpan; tidak mengulang hasil ambigu.
 async function sendProgressEmail(payload: Record<string, unknown>): Promise<ProgressResult> {
   // Share the existing email master switch; optional progress-only off switch.
   if (Deno.env.get("EMAIL_RECEIPTS_ENABLED") !== "true" ||
@@ -157,6 +163,7 @@ async function sendProgressEmail(payload: Record<string, unknown>): Promise<Prog
   } finally { clearTimeout(timer); }
 }
 
+// #AUDIT_EMAIL - Klaim event berdasarkan riwayat tersimpan dan catat hasil pengiriman.
 async function notifyProgress(eventId: string | null): Promise<ProgressResult> {
   if (!eventId) return { status: "not_required", code: "EMAIL_NOT_REQUIRED" };
   let claimed = false;
@@ -198,6 +205,7 @@ async function notifyProgress(eventId: string | null): Promise<ProgressResult> {
   return outcome;
 }
 
+// #ENTRY_POINT - Titik masuk Edge Function; tangani OPTIONS dan POST.
 Deno.serve(async (req) => {
 
   if (req.method === "OPTIONS") {
@@ -213,6 +221,7 @@ Deno.serve(async (req) => {
 
   try {
 
+    // #AUTH_TOKEN - Verifikasi bearer token melalui Supabase Auth.
     // 1. Verify user access token
     const authorization =
       req.headers.get("Authorization") || "";
@@ -243,6 +252,7 @@ Deno.serve(async (req) => {
       return fail("Akun belum terkonfirmasi.", 403);
     }
 
+    // #RBAC - Periksa profil aktif dengan role admin atau petugas.
     // 2. Verify management profile
     const { data: actor, error: profileError } =
       await adminClient
@@ -261,6 +271,7 @@ Deno.serve(async (req) => {
       return fail("Akses manajemen ditolak.", 403);
     }
 
+    // #VALIDASI_JSON - Baca action dan data permintaan.
     // 3. Parse JSON body
     let body;
 
@@ -279,6 +290,7 @@ Deno.serve(async (req) => {
 
     const action = body.action;
 
+    // #SLA_OVERDUE - Ambil ringkasan tiket aktif yang melewati SLA.
     // SLA OVERDUE SUMMARY: Management only (authenticated above)
     if (action === "sla-overdue-summary") {
 
@@ -294,6 +306,7 @@ Deno.serve(async (req) => {
       });
     }
 
+    // #SLA_EARLY_WARNING - Ambil notifikasi mendekati tenggat dan terlambat melalui RPC.
     // SLA EARLY WARNING: Management only (authenticated above).
     if (action === "sla-notifications") {
       const limit = body.limit ?? 50;
@@ -323,6 +336,7 @@ Deno.serve(async (req) => {
       });
     }
 
+    // #FILTER_FIFO - Daftar tiket, pencarian, filter, urutan, dan pagination.
     // 4. LIST: Search, filter, pagination
     if (action === "list" || action === "list-overdue") {
 
@@ -390,6 +404,7 @@ Deno.serve(async (req) => {
       return fail("Action tidak dikenali.", 400);
     }
 
+    // #VALIDASI_NOMOR - Periksa format nomor tiket sebelum tindakan terhadap tiket.
     // 6. Validate ticket number
     const nomor =
       typeof body.nomor === "string"
@@ -400,6 +415,7 @@ Deno.serve(async (req) => {
       return fail("Nomor tiket tidak valid.", 400);
     }
 
+    // #DETAIL_TIKET - Ambil detail dan riwayat; buat tautan foto sementara bila tersedia.
     // 7. DETAIL: Ticket, history, photos
     if (action === "detail") {
 
@@ -449,6 +465,7 @@ Deno.serve(async (req) => {
       });
     }
 
+    // #UPDATE_STATUS - Simpan status dan catatan melalui RPC; proses email setelah commit.
     // 8. UPDATE STATUS
     if (action === "update-status") {
 
@@ -495,6 +512,7 @@ Deno.serve(async (req) => {
       });
     }
 
+    // #SOFT_DELETE - Khusus admin; hapus secara logis melalui RPC dengan alasan.
     // 9. DELETE: Administrator only
     if (action === "delete") {
 

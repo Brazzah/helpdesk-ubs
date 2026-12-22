@@ -1,6 +1,8 @@
+// #BAGIAN_FILE - API pengajuan Civitas: validasi, rate limit, generator identitas, penyimpanan, dan nota email. BACKUP FORMAT LAMA: file ZIP belum memuat patch v1.3; jangan deploy sebagai pengganti versi live.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// #CORS - Atur izin header dan metode HTTP lintas origin.
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -8,6 +10,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+// #ENV - Baca konfigurasi server dari environment; jangan memublikasikan service role key.
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
@@ -22,6 +25,7 @@ const adminClient = createClient(
   },
 );
 
+// #RESPONS_JSON - Bentuk respons JSON dengan status HTTP dan header keamanan/cache.
 function response(data: object, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -33,6 +37,7 @@ function response(data: object, status = 200) {
   });
 }
 
+// #GENERATOR_LAMA - Buat nilai acak heksadesimal menggunakan generator kriptografis.
 function randomHex(length: number) {
   const bytes = crypto.getRandomValues(
     new Uint8Array(length),
@@ -44,6 +49,7 @@ function randomHex(length: number) {
     .toUpperCase();
 }
 
+// #SHA256 - Hitung hash SHA-256 untuk kunci pembatasan atau verifikasi identitas.
 async function sha256(value: string) {
   const bytes = new TextEncoder().encode(value);
 
@@ -59,6 +65,7 @@ async function sha256(value: string) {
 
 // Bound JSON size before decoding. Handles requests without Content-Length.
 const MAX_JSON_BYTES = 16 * 1024;
+// #VALIDASI_JSON - Baca body dengan batas ukuran sebelum parsing JSON.
 async function readJson(req: Request): Promise<any> {
   if (Number(req.headers.get("content-length") || "0") > MAX_JSON_BYTES) {
     throw new RangeError("body-too-large");
@@ -90,6 +97,7 @@ async function readJson(req: Request): Promise<any> {
 // The Apps Script enforces the recipient allowlist and its daily budget.
 type EmailStatus = "sent" | "not_enabled" | "not_allowed" | "not_sent" | "unconfirmed";
 
+// #EMAIL_NOTA - Kirim nota setelah transaksi tiket berhasil; kegagalan email tidak membatalkan tiket.
 async function sendReceiptEmail(ticket: Record<string, unknown>): Promise<EmailStatus> {
   if (Deno.env.get("EMAIL_RECEIPTS_ENABLED") !== "true") return "not_enabled";
   try {
@@ -142,6 +150,7 @@ async function sendReceiptEmail(ticket: Record<string, unknown>): Promise<EmailS
   }
 }
 
+// #ENTRY_POINT - Titik masuk Edge Function; tangani OPTIONS dan POST.
 Deno.serve(async (req: Request) => {
 
   if (req.method === "OPTIONS") {
@@ -160,6 +169,7 @@ Deno.serve(async (req: Request) => {
 
   try {
 
+    // #MODE_DEMO - Periksa mode demo publik atau akses pengujian.
     // Demo mode is disabled by default. Keep development access during migration.
     const publicDemo = Deno.env.get("CIVITAS_PUBLIC_DEMO") === "true";
     if (!publicDemo) {
@@ -171,6 +181,7 @@ Deno.serve(async (req: Request) => {
         return response({ success: false, message: "Akses pengujian ditolak." }, 403);
       }
     } else {
+      // #RATE_LIMIT_DEMO - Batasi anggaran permintaan bersama pada endpoint pengajuan demo.
       // Shared endpoint budget for a small supervised classroom demo.
       // Bounds database work even when attackers vary email/ticket identifiers.
       const demoRateKey = await sha256("public-demo:submit-ticket");
@@ -186,6 +197,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // #VALIDASI_JSON - Baca JSON dan pastikan tipe field sesuai.
     // Validate JSON
     let body;
 
@@ -221,6 +233,7 @@ Deno.serve(async (req: Request) => {
       }, 400);
     }
 
+    // #NORMALISASI - Rapikan email, kategori, judul, deskripsi dan urgensi.
     // Normalize input
     const email = body.email.trim().toLowerCase();
     const kategori = body.kategori.trim().toLowerCase();
@@ -228,6 +241,7 @@ Deno.serve(async (req: Request) => {
     const deskripsi = body.deskripsi.trim();
     const urgensi = body.urgensi.trim().toLowerCase();
 
+    // #VALIDASI_EMAIL - Periksa panjang dan format alamat email.
     // Validate email
     if (
       email.length > 254 ||
@@ -239,6 +253,7 @@ Deno.serve(async (req: Request) => {
       }, 400);
     }
 
+    // #VALIDASI_PENGADUAN - Periksa panjang judul/deskripsi, urgensi, dan kategori.
     // Validate complaint
     if (
       judul.length < 5 ||
@@ -273,6 +288,7 @@ Deno.serve(async (req: Request) => {
       }, 400);
     }
 
+    // #RATE_LIMIT - Batasi percobaan pengajuan per email.
     // Rate limit: separate namespace from login
     const rateKey = await sha256(
       "submit-ticket:" + email,
@@ -293,14 +309,17 @@ Deno.serve(async (req: Request) => {
       }, 429);
     }
 
+    // #GENERATOR_TIKET - Bentuk identitas dan kode pribadi sesuai versi generator pada file ini.
     // Generate ticket and private tracking code
     for (let attempt = 0; attempt < 3; attempt++) {
 
       const kodeTiket = "UBS-" + randomHex(6);
       const kodePelacakan = randomHex(16);
 
+      // #HASH_KODE - Hash kode pelacakan sebelum menyimpannya ke database.
       const tokenHash = await sha256(kodePelacakan);
 
+      // #CREATE_TICKET - Panggil fungsi database untuk membuat tiket secara transaksional.
       // Save ticket through database function
       const { data, error } = await adminClient.rpc(
         "create_ticket",

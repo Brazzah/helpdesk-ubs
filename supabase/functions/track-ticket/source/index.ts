@@ -1,6 +1,8 @@
+// #BAGIAN_FILE - API pelacakan Civitas: verifikasi nomor dan kode, riwayat publik, foto, serta SLA. BACKUP FORMAT LAMA: file ZIP belum memuat patch v1.3; jangan deploy sebagai pengganti versi live.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// #CORS - Atur izin header dan metode HTTP lintas origin.
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -25,6 +27,7 @@ const storage = adminClient.storage.from(
 
 const SIGNED_URL_DURATION = 300;
 
+// #RESPONS_JSON - Bentuk respons JSON dengan status HTTP dan header keamanan/cache.
 function response(data: object, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -36,6 +39,7 @@ function response(data: object, status = 200) {
   });
 }
 
+// #SHA256 - Hitung hash SHA-256 untuk kunci pembatasan atau verifikasi identitas.
 async function sha256(value: string) {
 
   const hash = await crypto.subtle.digest(
@@ -50,6 +54,7 @@ async function sha256(value: string) {
 
 // Bound JSON size before decoding. Handles requests without Content-Length.
 const MAX_JSON_BYTES = 16 * 1024;
+// #VALIDASI_JSON - Baca body dengan batas ukuran sebelum parsing JSON.
 async function readJson(req: Request): Promise<any> {
   if (Number(req.headers.get("content-length") || "0") > MAX_JSON_BYTES) {
     throw new RangeError("body-too-large");
@@ -77,6 +82,7 @@ async function readJson(req: Request): Promise<any> {
   }
 }
 
+// #ENTRY_POINT - Titik masuk Edge Function; tangani OPTIONS dan POST.
 Deno.serve(async (req: Request) => {
 
   if (req.method === "OPTIONS") {
@@ -95,6 +101,7 @@ Deno.serve(async (req: Request) => {
 
   try {
 
+    // #MODE_DEMO - Periksa mode demo publik atau akses pengujian.
     // Demo mode is disabled by default. Keep development access during migration.
     const publicDemo = Deno.env.get("CIVITAS_PUBLIC_DEMO") === "true";
     if (!publicDemo) {
@@ -106,6 +113,7 @@ Deno.serve(async (req: Request) => {
         return response({ success: false, message: "Akses pengujian ditolak." }, 403);
       }
     } else {
+      // #RATE_LIMIT_DEMO - Batasi jumlah permintaan demo pada endpoint pelacakan.
       // Shared endpoint budget for a small supervised classroom demo.
       // Bounds database work even when attackers vary email/ticket identifiers.
       const demoRateKey = await sha256("public-demo:track-ticket");
@@ -121,6 +129,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // #VALIDASI_JSON - Baca body permintaan pelacakan.
     // Parse request
     let body;
 
@@ -150,6 +159,7 @@ Deno.serve(async (req: Request) => {
     const nomor = body.nomor.trim().toUpperCase();
     const kode = body.kode.trim().toUpperCase();
 
+    // #VALIDASI_KODE - Validasi nomor tiket dan kode pelacakan sebelum query.
     // Validate credentials format
     if (
       !/^UBS-[0-9A-F]{12}$/.test(nomor) ||
@@ -161,6 +171,7 @@ Deno.serve(async (req: Request) => {
       }, 400);
     }
 
+    // #RATE_LIMIT - Batasi percobaan berdasarkan kunci pembatasan.
     // Rate limiting
     const rateKey = await sha256(
       "track-ticket:" + nomor,
@@ -180,9 +191,11 @@ Deno.serve(async (req: Request) => {
       }, 429);
     }
 
+    // #HASH_KODE - Ubah kode pribadi menjadi hash sebelum pencocokan.
     // Hash private tracking code
     const tokenHash = await sha256(kode);
 
+    // #TRACK_TICKET - Ambil tiket yang cocok dengan pasangan nomor dan hash.
     // Retrieve authorized ticket
     const { data: ticket, error: ticketError } =
       await adminClient.rpc("track_ticket", {
@@ -200,6 +213,7 @@ Deno.serve(async (req: Request) => {
       }, 404);
     }
 
+    // #SIGNED_URL - Buat akses sementara terhadap foto di private Storage.
     // Generate temporary signed URLs
     const attachments = [];
 
@@ -236,6 +250,7 @@ Deno.serve(async (req: Request) => {
 
     }
 
+    // #SLA - Hitung informasi deadline dan status SLA untuk pelapor.
     // Calculate SLA deadline
     const deadline = new Date(
       new Date(ticket.created_at).getTime()

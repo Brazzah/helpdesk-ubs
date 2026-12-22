@@ -1,3 +1,4 @@
+-- #BAGIAN_FILE - Query pemeriksaan profil administrator dan konfirmasi email (bukan DDL rate limit).
 SELECT
     p.identitas,
     p.nama,

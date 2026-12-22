@@ -1,3 +1,4 @@
+// #BAGIAN_FILE - Server lokal untuk pengembangan dan pengujian; bukan backend live.
 // Development only. Never expose this server to the network or deploy it.
 const http = require('node:http');
 const fs = require('node:fs/promises');

@@ -1,3 +1,4 @@
+-- #BAGIAN_FILE - RPC create_ticket untuk membuat pengaduan format lama.
 
 -- =============================================
 -- HELPDESK UBS VERSION B
@@ -6,6 +7,7 @@
 
 BEGIN;
 
+-- #CREATE_TICKET - Validasi data dan buat tiket format lama.
 CREATE FUNCTION public.create_ticket(
     p_email TEXT,
     p_kategori TEXT,
@@ -178,6 +180,7 @@ GRANT EXECUTE ON FUNCTION public.create_ticket(
 )
 TO service_role;
 
+-- #COMMIT - Akhiri transaksi migration.
 COMMIT;
 
 SELECT 'Migration 008 completed' AS status;

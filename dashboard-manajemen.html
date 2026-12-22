@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- #BAGIAN_FILE - Dashboard manajemen: statistik, SLA, dan pengaduan terbaru. -->
 
 <html class="ubs-auth-pending" lang="id">
 <head>
@@ -32,6 +33,7 @@
 <link href="css/style.css" rel="stylesheet"/>
 <link href="css/tailwind-dashboard.css" rel="stylesheet"/>
 <style>html.ubs-auth-pending body { visibility: hidden !important; }</style>
+<!-- #KONFIGURASI_API - Muat konfigurasi publik sebelum modul API. -->
 <script src="js/supabase-config.js"></script>
 <script src="js/helpdesk-api.js?v=1.2"></script>
 <script src="js/management-guard.js"></script>
@@ -40,6 +42,7 @@
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased">
 
+<!-- #NAVIGASI - Navigasi dashboard, antrean dan direktori. -->
 <nav aria-label="Navigasi Admin" class="fixed bottom-6 left-1/2 z-50 flex w-max -translate-x-1/2 items-center justify-center gap-space-xs rounded-full bg-primary px-space-sm py-space-xs shadow-lg">
 <a aria-current="page" aria-label="Dashboard" class="flex shrink-0 items-center gap-1 rounded-full px-1.5 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-on-primary sm:gap-2 sm:px-4 sm:text-sm bg-primary-fixed font-semibold text-on-primary-fixed" data-path="dashboard-manajemen" href="dashboard-manajemen.html">
 <span aria-hidden="true" class="material-symbols-outlined shrink-0 text-[18px] sm:text-[20px]">grid_view</span>
@@ -57,6 +60,7 @@
 </a>
 </nav>
 <div>
+<!-- #HEADER - Navbar manajemen, bantuan, notifikasi dan profil. -->
 <header class="fixed top-0 left-0 right-0 h-16 bg-[#EFF2FC] shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between gap-space-sm px-3 sm:px-margin">
 <div class="flex min-w-0 flex-1 items-center gap-space-sm sm:gap-space-md">
 <div class="flex shrink-0 items-center gap-space-sm">
@@ -75,6 +79,7 @@
 <div class="relative flex shrink-0 items-center gap-space-sm sm:gap-space-lg" id="admin-topbar-controls">
 <!-- Admin Notifications Popover -->
 
+<!-- #SLA_NOTIFICATION - Ikon lonceng, penghitung dan panel peringatan. -->
 <!-- SLA notification center -->
 <div class="relative ubs-sla-notification-wrap">
 <button id="sla-notification-button" aria-controls="admin-popover-notifications" aria-expanded="false" aria-label="Notifikasi SLA" class="admin-header-action ubs-sla-bell" onclick="toggleAdminPopover('admin-popover-notifications')" type="button">
@@ -89,6 +94,7 @@
 <div class="ubs-sla-panel-footer"><a href="direktori-tiket.html">Buka Direktori Tiket <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a><p>Diperiksa otomatis setiap 60 detik.</p></div>
 </section>
 </div>
+<!-- #BANTUAN - Panel bantuan manajemen. -->
 <!-- Admin Help Popover -->
 <div class="relative">
 <button aria-controls="admin-popover-help" aria-label="Bantuan" class="admin-header-action" onclick="toggleAdminPopover('admin-popover-help')" type="button">
@@ -109,6 +115,7 @@
 </div>
 </div>
 <div class="h-6 w-[1px] bg-outline-variant"></div>
+<!-- #PROFIL - Identitas pengguna dan aksi akun. -->
 <!-- Admin Profile Popover -->
 <div class="relative flex items-center gap-space-sm">
 <div class="flex flex-col text-right">
@@ -152,6 +159,7 @@
 </div>
 <div class="flex shrink-0 flex-wrap items-center gap-space-sm"><button class="inline-flex items-center gap-space-xs rounded-xl bg-primary text-on-primary px-space-md py-space-sm font-label-lg text-label-lg" id="dashboard-refresh" type="button"><span class="material-symbols-outlined text-[18px]">refresh</span><span>Perbarui Data</span></button></div>
 </section><p aria-live="polite" class="text-body-sm text-on-surface-variant" id="dashboard-status" role="status">Memuat data dari Supabase...</p>
+<!-- #STATISTIK - Kartu total aduan, tiket aktif dan selesai. -->
 <!-- Kartu Metrik Utama -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-md">
 <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between relative overflow-hidden group admin-hover-card">
@@ -200,6 +208,7 @@
 </div>
 </div>
 </div>
+<!-- #DISTRIBUSI_STATUS - Ringkasan distribusi status serta pemantauan SLA dan prioritas. -->
 <!-- Bagian Tengah: Visualisasi Analitik -->
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-md">
 <!-- Grafik Tren Pengaduan Mingguan (Masuk vs Selesai) -->
@@ -214,6 +223,7 @@
 
 <div class="flex flex-col gap-space-md py-space-md" id="sla-overview"><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-sm"><span class="font-semibold text-on-surface">Prioritas tinggi aktif</span><span class="text-on-surface-variant font-mono" id="count-high_aktif">—</span></div><div class="w-full bg-surface-container h-2 rounded-full overflow-hidden"><div class="bg-error h-full rounded-full" id="bar-high_aktif" style="width:0%"></div></div></div><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-sm"><span class="font-semibold text-on-surface">Tiket aktif melewati SLA</span><span class="text-on-surface-variant font-mono" id="count-sla_terlampaui">—</span></div><div class="w-full bg-surface-container h-2 rounded-full overflow-hidden"><div class="bg-error h-full rounded-full" id="bar-sla_terlampaui" style="width:0%"></div></div></div><a class="ubs-sla-link" href="direktori-tiket.html?sla=overdue">Lihat pengaduan terlambat →</a><p id="sla-alert-status" role="status" class="text-body-sm text-on-surface-variant"></p><p class="text-body-sm text-on-surface-variant">Persentase dihitung dari jumlah tiket aktif. Target SLA: tinggi 2 jam, sedang 12 jam, rendah 24 jam.</p></div></div>
 </div>
+<!-- #TIKET_TERBARU - Daftar pengaduan terbaru dari server. -->
 <!-- Bagian Bawah: Ringkasan Aktivitas Tiket -->
 <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col admin-hover-card">
 <div class="px-space-md py-space-sm bg-surface-container-low flex items-center justify-between border-b border-surface-container">
@@ -231,6 +241,7 @@
 </footer>
 </main>
 </div>
+<!-- #INTERAKSI_NAVBAR - Kontrol popover dan interaksi navbar. -->
 <!-- Admin Popover Modals -->
 
 
@@ -249,6 +260,7 @@ document.addEventListener("click", e => {
   if (controls && !controls.contains(e.target)) toggleAdminPopover("");
 });
 </script>
+<!-- #SLA_OVERDUE - Modal peringatan pengaduan aktif yang melewati SLA saat login. -->
 <dialog id="sla-alert" class="ubs-sla-dialog" aria-labelledby="sla-alert-title" aria-describedby="sla-alert-description">
   <div class="ubs-sla-head"><span class="material-symbols-outlined ubs-sla-icon" aria-hidden="true">warning</span><div><h2 id="sla-alert-title">Peringatan SLA</h2><p>Portal Manajemen HelpDesk UBS</p></div><button type="button" id="sla-close" aria-label="Tutup peringatan">×</button></div>
   <p id="sla-alert-description">Terdapat <strong id="sla-total">0</strong> pengaduan aktif yang telah melewati target waktu penyelesaian.</p>

@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- #BAGIAN_FILE - Portal Civitas: pengajuan, pelacakan, panduan, modal dan nota. -->
 
 <html lang="id">
   <head>
@@ -40,6 +41,7 @@
   <body
     class="portal-civitas antialiased"
   >
+    <!-- #NAVIGASI - Navigasi bagian dashboard, progres, dan panduan. -->
     <nav
       id="dashboard-nav"
       aria-label="Bagian Dashboard Civitas"
@@ -71,6 +73,7 @@
       </a>
     </nav>
     <div>
+      <!-- #HEADER - Identitas HelpDesk dan tombol bantuan. -->
       <header
         class="fixed top-0 left-0 right-0 h-16 bg-[#EFF2FC] shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between gap-space-xs px-space-sm sm:px-space-lg"
       >
@@ -149,6 +152,7 @@
           <div
             class="px-space-lg py-space-xl lg:px-space-xl flex flex-col gap-space-xl max-w-[1440px] mx-auto w-full"
           >
+            <!-- #DASHBOARD_CIVITAS - Ringkasan layanan dan tombol pengajuan baru. -->
             <!-- Header Bar Area -->
             <section
               id="dashboard"
@@ -244,6 +248,7 @@
                 </div>
               </div>
 
+              <!-- #HASIL_LACAK - Panel hasil pelacakan, informasi SLA dan riwayat publik. -->
               <article id="tracking-result" hidden class="civitas-panel bg-surface-container-lowest" aria-labelledby="tracking-result-title">
                 <div class="civitas-panel-header">
                   <h3 id="tracking-result-title">Progres Pengaduan Saat Ini</h3>
@@ -526,6 +531,7 @@
               </section>
             </section>
 
+            <!-- #FORM_PENGADUAN - Modal untuk memasukkan data pengaduan. -->
             <!-- MODAL: Ajukan Pengaduan Baru -->
             <dialog
               class="civitas-card dialog-pengaduan bg-surface-container-lowest shadow-2xl"
@@ -576,6 +582,7 @@
                   class="p-space-lg flex flex-col gap-space-md overflow-y-auto"
                   id="new-complaint-form"
                 >
+                  <!-- #KATEGORI - Pilihan kategori layanan. -->
                   <!-- Field 1: Kategori -->
                   <div class="flex flex-col gap-1">
                     <label
@@ -604,6 +611,7 @@
                       </option>
                     </select>
                   </div>
+                  <!-- #URGENSI_EMAIL - Input urgensi pelapor dan alamat email. -->
                   <!-- Field 2: Prioritas & Email Pelapor -->
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
                     <div class="flex flex-col gap-1">
@@ -651,6 +659,7 @@
                       />
                     </div>
                   </div>
+                  <!-- #JUDUL - Input judul laporan. -->
                   <!-- Field 3: Judul Pengaduan -->
                   <div class="flex flex-col gap-1">
                     <label
@@ -671,6 +680,7 @@
                       type="text"
                     />
                   </div>
+                  <!-- #DESKRIPSI - Input rincian laporan. -->
                   <!-- Field 4: Detail Deskripsi -->
                   <div class="flex flex-col gap-1">
                     <label
@@ -707,6 +717,7 @@
                     role="alert"
                     class="civitas-text-small"
                   ></p>
+                  <!-- #AKSI_FORM - Tombol batal dan kirim pengaduan. -->
                   <!-- Actions -->
                   <div
                     class="flex items-center justify-end gap-space-sm pt-space-sm"
@@ -816,6 +827,7 @@
         <p>© 2026 Kelompok 4 • Hak Cipta Dilindungi Dosen</p>
       </footer>
     </div>
+    <!-- #SCRIPT_CIVITAS - Muat modul interaksi, API, bukti, pelacakan, foto, dan pengajuan. -->
     <script src="js/portal-civitas.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/civitas-api.js"></script>

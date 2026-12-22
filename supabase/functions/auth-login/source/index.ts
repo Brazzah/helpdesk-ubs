@@ -1,6 +1,8 @@
+// #BAGIAN_FILE - Autentikasi admin/petugas; validasi identitas, rate limit, dan profil.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// #CORS - Atur izin header dan metode HTTP lintas origin.
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -8,6 +10,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+// #ENV - Baca konfigurasi server dari environment; jangan memublikasikan service role key.
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -25,6 +28,7 @@ const adminClient = createClient(
   clientOptions,
 );
 
+// #RESPONS_JSON - Bentuk respons JSON dengan status HTTP dan header keamanan/cache.
 function response(data: object, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -36,6 +40,7 @@ function response(data: object, status = 200) {
   });
 }
 
+// #LOGIN_FAILED - Berikan pesan kegagalan login yang umum.
 function loginFailed() {
   return response({
     success: false,
@@ -43,6 +48,7 @@ function loginFailed() {
   }, 401);
 }
 
+// #SHA256 - Hitung hash SHA-256 untuk kunci pembatasan atau verifikasi identitas.
 async function sha256(value: string) {
   const bytes = new TextEncoder().encode(value);
   const hash = await crypto.subtle.digest("SHA-256", bytes);
@@ -52,6 +58,7 @@ async function sha256(value: string) {
     .join("");
 }
 
+// #ENTRY_POINT - Titik masuk Edge Function; tangani OPTIONS dan POST.
 Deno.serve(async (req) => {
 
   if (req.method === "OPTIONS") {
@@ -110,6 +117,7 @@ Deno.serve(async (req) => {
     let expectedId: string | null = null;
     let accountFound = true;
 
+    // #RESOLVE_ID - Cari email akun dari identitas petugas atau admin.
     // Resolve Admin ID or Staff ID to email
     if (!identitas.includes("@")) {
 
@@ -142,6 +150,7 @@ Deno.serve(async (req) => {
       }
     }
 
+    // #RATE_LIMIT - Batasi percobaan login melalui RPC check_login_attempt.
     // Rate limiting
     const rateKey = await sha256(
       "login:" + email,
@@ -166,6 +175,7 @@ Deno.serve(async (req) => {
       return loginFailed();
     }
 
+    // #SUPABASE_AUTH - Gunakan client autentikasi terpisah untuk verifikasi password.
     // Separate client for password authentication
     const authClient = createClient(
       supabaseUrl,
@@ -205,6 +215,7 @@ Deno.serve(async (req) => {
       return loginFailed();
     }
 
+    // #RBAC - Pastikan profil dan peran manajemen sah.
     // Verify management role
     const { data: profile, error: profileError } =
       await adminClient

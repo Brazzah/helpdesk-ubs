@@ -1,3 +1,4 @@
+// #BAGIAN_FILE - HISTORIS / PROTOTIPE: mesin JSON dan localStorage. Tidak dirujuk langsung oleh HTML pada ZIP ini; bukan sumber data live.
 /**
  * ============================================================================
  * HelpDesk UBS - Core Engine (AJAX, JSON, Algoritma Prioritas & CRUD)
@@ -11,8 +12,10 @@
  *    serta Pencarian & Filter Multi-Kriteria.
  */
 
+// #DATA_LOKAL - Kunci penyimpanan data prototipe di browser.
 const UBS_STORAGE_KEY = 'helpdesk_ubs_json_store_v2';
 
+// #DATA_CONTOH - Data cadangan untuk demonstrasi prototipe.
 const DEFAULT_TIKET_UBS = [
   {
     id: "UBS-2025-0891",
@@ -85,6 +88,7 @@ const DEFAULT_TIKET_UBS = [
 ];
 
 // 1. AJAX FETCH DATA DARI data/tiket.json TANPA RELOAD HALAMAN
+// #AJAX_DEMO - Ambil data JSON lokal atau gunakan cache.
 async function fetchTiketJSON() {
   try {
     const cached = localStorage.getItem(UBS_STORAGE_KEY);
@@ -111,6 +115,7 @@ async function fetchTiketJSON() {
   }
 }
 
+// #CACHE - Simpan daftar tiket lokal.
 function saveTiketStore(list) {
   localStorage.setItem(UBS_STORAGE_KEY, JSON.stringify(list));
 }
@@ -121,6 +126,7 @@ function resetTiketStore() {
 }
 
 // 2. ALGORITMA PENENTUAN PRIORITAS, STATUS & ESTIMASI PENYELESAIAN (If/Else + For Loop)
+// #PRIORITAS_DEMO - Algoritma prototipe; aturan final dihitung di database.
 function algoritmaPrioritasDanSLA(kategori, judul, deskripsi, prioritasManual = '') {
   const teks = `${judul} ${deskripsi}`.toLowerCase();
   const kataKunciKritis = [
@@ -167,6 +173,7 @@ function algoritmaPrioritasDanSLA(kategori, judul, deskripsi, prioritasManual = 
 }
 
 // 3. VALIDASI INPUT DATA PENGADUAN
+// #VALIDASI_DEMO - Validasi input untuk prototipe.
 function validasiTiketInput(input) {
   const errors = [];
   if (!input.judul || input.judul.trim().length < 5) {
@@ -185,6 +192,7 @@ function validasiTiketInput(input) {
 }
 
 // 4. CRUD: CREATE (Tambah Tiket Baru via AJAX/JSON State)
+// #CREATE_DEMO - Pembuatan tiket lokal.
 async function createTiketAJAX(input) {
   const cek = validasiTiketInput(input);
   if (!cek.valid) {
@@ -236,6 +244,7 @@ async function createTiketAJAX(input) {
 }
 
 // 5. CRUD: UPDATE (Ubah Status / Prioritas Tiket)
+// #UPDATE_DEMO - Pembaruan status lokal.
 async function updateTiketStatusAJAX(ticketId, statusBaru) {
   const list = await fetchTiketJSON();
   let updated = null;
@@ -257,6 +266,7 @@ async function updateTiketStatusAJAX(ticketId, statusBaru) {
 }
 
 // 6. CRUD: DELETE (Hapus Tiket)
+// #DELETE_DEMO - Penghapusan data lokal; bukan mekanisme soft delete live.
 async function deleteTiketAJAX(ticketId) {
   const list = await fetchTiketJSON();
   const filtered = [];
@@ -270,6 +280,7 @@ async function deleteTiketAJAX(ticketId) {
 }
 
 // 7. SEARCH & FILTER MULTI-KRITERIA
+// #FILTER_DEMO - Pencarian dan filter pada daftar lokal.
 async function searchFilterTiketAJAX(keyword = '', cat = 'all', prio = 'all', stat = 'all') {
   const list = await fetchTiketJSON();
   const q = keyword.toLowerCase().trim();

@@ -1,3 +1,4 @@
+// #BAGIAN_FILE - Build CSS Tailwind untuk halaman aplikasi.
 const { spawnSync } = require('node:child_process');
 const { resolve } = require('node:path');
 

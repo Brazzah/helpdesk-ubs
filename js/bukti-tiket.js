@@ -1,3 +1,5 @@
+// #BAGIAN_FILE - Bukti pengaduan PNG; format waktu dan pembuatan gambar melalui Canvas.
+// #WAKTU_WIB - Format tanggal dan jam pengajuan dalam zona waktu yang ditetapkan.
 const formatWaktuTiket = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short',
 });
@@ -6,6 +8,7 @@ function waktuTiket(tanggal) {
   return `${formatWaktuTiket.format(new Date(tanggal))} WIB`;
 }
 
+// #BUKTI_PNG - Siapkan logo, kanvas, dan isi nota tiket.
 async function unduhBuktiTiket(tiket) {
   const logo = new Image();
   logo.src = 'assets/img/logo-helpdesk-ubs.png';
@@ -30,6 +33,7 @@ async function unduhBuktiTiket(tiket) {
   gambar.font = '22px Arial';
   gambar.fillText('Bukti Pengaduan', 162, 112);
 
+  // #ISI_NOTA - Susun informasi nomor, kode pribadi, kategori, dan waktu.
   const bagian = [
     ['NOMOR TIKET', tiket.nomor],
     ['KODE PELACAKAN PRIBADI', tiket.kode],
@@ -49,6 +53,7 @@ async function unduhBuktiTiket(tiket) {
   gambar.font = '20px Arial';
   gambar.fillText('Simpan bukti ini dan rahasiakan kode pelacakan.', 52, 592);
 
+  // #UNDUH_PNG - Konversi gambar menjadi file PNG dan mulai unduhan.
   const blob = await new Promise(resolve => kanvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('Bukti PNG tidak dapat dibuat.');
   const url = URL.createObjectURL(blob);

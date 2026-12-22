@@ -1,8 +1,11 @@
+/* #BAGIAN_FILE - CSS pusat notifikasi Urban Slate: lonceng, dropdown, dan toast. */
 /* HelpDesk UBS / Urban Slate: management SLA notification center */
+/* #LONCENG - Gaya ikon dan penghitung notifikasi. */
 .ubs-sla-bell{flex-shrink:0}
 .ubs-sla-badge{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 4px;display:flex;align-items:center;justify-content:center;background:#a13e35;color:white;border:2px solid #eff2fc;border-radius:999px;font-size:10px;font-weight:700;line-height:1;box-sizing:content-box;pointer-events:none}
 .ubs-sla-badge[data-state=near]{background:#946019}
 .ubs-sla-badge[hidden],.ubs-sla-more[hidden]{display:none!important}
+/* #DROPDOWN - Panel notifikasi yang dapat dibuka. */
 .ubs-sla-panel{position:absolute;top:calc(100% + 12px);right:0;width:370px;max-width:calc(100vw - 24px);background:#fff;color:#253040;border:1px solid #d8dce4;border-radius:14px;box-shadow:0 12px 32px #20263126;overflow:hidden;text-align:left;z-index:55;font:inherit}
 .ubs-sla-panel.hidden{display:none}
 .ubs-sla-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 12px;background:#f5f6fb;border-bottom:1px solid #e4e7ee}
@@ -11,12 +14,14 @@
 .ubs-sla-refresh{--button-highlight:#53647a;width:30px;height:30px;border-radius:7px;background:#e7ebf3;color:#53647a;display:grid;place-items:center;flex-shrink:0}
 .ubs-sla-refresh .material-symbols-outlined{font-size:18px}
 .ubs-sla-refresh:disabled{opacity:.55;cursor:wait}
+/* #RINGKASAN - Chip mendekati tenggat dan terlambat. */
 .ubs-sla-panel-summary{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px 4px}
 .ubs-sla-chip{padding:5px 8px;border-radius:6px;font-size:11px;font-weight:600;line-height:1.4}
 .ubs-sla-chip.near,.ubs-sla-row-icon.near,.ubs-sla-toast-icon.near{background:#fef3c7;color:#80500c}
 .ubs-sla-chip.late,.ubs-sla-row-icon.late,.ubs-sla-toast-icon.late{background:#fce8e6;color:#8d2c24}
 .ubs-sla-panel-status{font-size:11px;color:#5e5653;padding:6px 16px;line-height:1.5;min-height:28px}
 .ubs-sla-panel-status[data-error=true]{color:#8d2c24;background:#fff5f4}
+/* #DAFTAR_NOTIFIKASI - Area daftar dan scroll. */
 .ubs-sla-notification-list{max-height:min(310px, calc(100dvh - 270px));overflow-y:auto;overscroll-behavior:contain}
 .ubs-sla-row{display:flex;align-items:flex-start;gap:11px;padding:12px 16px;border-top:1px solid #eaecf1;color:#253040;text-decoration:none;cursor:pointer}
 .ubs-sla-row:hover,.ubs-sla-row:focus-visible{background:#eff2fc;color:#253040}
@@ -33,6 +38,7 @@
 .ubs-sla-panel-footer a{display:inline-flex;gap:5px;align-items:center;color:#53647a;font-size:12px;font-weight:650;text-decoration:none}
 .ubs-sla-panel-footer a:hover{text-decoration:underline}
 .ubs-sla-panel-footer .material-symbols-outlined{font-size:15px}
+/* #TOAST - Tampilan peringatan singkat. */
 .ubs-sla-toast{position:fixed;right:16px;top:76px;width:350px;max-width:calc(100vw - 32px);z-index:39;border:1px solid #d8dce4;border-radius:14px;background:#fff;box-shadow:0 10px 30px #20263126;padding:14px;color:#253040;text-align:left;font:inherit}
 .ubs-sla-toast-head{display:flex;gap:10px;align-items:flex-start}
 .ubs-sla-toast-body{min-width:0;flex:1}.ubs-sla-toast-body strong{font-size:14px;line-height:1.5;display:block}.ubs-sla-toast-body p{font-size:12px;overflow-wrap:anywhere;line-height:1.5;margin:3px 0}
@@ -40,4 +46,5 @@
 .ubs-sla-toast a{display:block;margin-top:10px;border-top:1px solid #eaecf1;padding-top:9px;color:#53647a;font-size:12px;font-weight:650;text-decoration:none;text-align:center}
 .ubs-sla-toast a:hover{text-decoration:underline}
 .ubs-sla-panel :focus-visible,.ubs-sla-toast :focus-visible{outline:2px solid #53647a;outline-offset:-2px}
+/* #RESPONSIF - Penyesuaian panel dan toast pada layar kecil. */
 @media(max-width:760px){.ubs-sla-panel{position:fixed;top:64px;right:12px;width:min(370px,calc(100vw - 24px))}.ubs-sla-notification-list{max-height:min(310px,max(80px,calc(100dvh - 270px)))}}

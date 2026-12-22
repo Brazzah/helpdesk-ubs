@@ -1,8 +1,10 @@
+// #BAGIAN_FILE - Antrean prioritas: data aktif dari server, hitung tampilan sisa SLA, dan tindakan tiket.
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
   const statusLabels = {open:"Diterima", "in-progress":"Sedang Diproses", "waiting-confirmation":"Menunggu Konfirmasi", resolved:"Selesai"};
   const priorities = {high:"Tinggi", medium:"Sedang", low:"Rendah"};
+  // #PAGINATION - Atur batas halaman dan state prioritas.
   const limit = 20;
   let offset = 0, seq = 0, detailSeq = 0, currentTicket = null, lastFocus = null, ready = false, priority = "all", hasNext = false;
   const txt = (n,v) => n.textContent = v ?? "—";
@@ -10,8 +12,10 @@
   const date = v => { const d = new Date(v); return v && Number.isFinite(d.getTime()) ? new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(d)+" WIB" : "—"; };
   function badge(value,kind) { const b=el("span","admin-ticket-badge rounded px-space-sm py-space-xs font-label-md text-label-md", (kind==="status"?statusLabels:priorities)[value]||"—"); b.dataset[kind==="status"?"badgeStatus":"badgePriority"]=b.textContent; return b; }
   function failure(e,node) { if([401,403].includes(e.status)||!HelpdeskAPI.session()?.access_token){HelpdeskAPI.logout();return;} txt(node,e.message||"Permintaan gagal. Coba lagi."); }
+  // #STATUS_AKTIF - Daftar status yang masih membutuhkan penanganan.
   const active = new Set(["open","in-progress","waiting-confirmation"]);
   function paging(busy=false) { $("page-prev").disabled=busy||offset===0; $("page-next").disabled=busy||!hasNext; txt($("page-number"),Math.floor(offset/limit)+1); }
+  // #SLA_COUNTDOWN - Hitung teks sisa waktu atau keterlambatan dari deadline server.
   function remaining(t) {
     const ms = Date.parse(t.sla_deadline) - Date.now();
     if (!Number.isFinite(ms)) return {text:"Batas waktu tidak tersedia",late:false};
@@ -24,6 +28,7 @@
     const minutes = Math.ceil(ms/60000);
     return {text: Math.floor(minutes/60)+" jam "+minutes%60+" menit tersisa",late:false};
   }
+  // #FIFO - Tampilkan antrean aktif berdasarkan urutan prioritas dari backend.
   function render(data) {
     if(!Array.isArray(data.items)||!data.statistik||["aktif","high_aktif","sla_terlampaui"].some(k=>!Number.isSafeInteger(data.statistik[k])||data.statistik[k]<0)) throw new Error("Format data antrean tidak valid.");
     const stats=data.statistik;
@@ -51,6 +56,7 @@
     txt($("queue-page-info"),page.length?`Menampilkan ${offset+1}–${offset+page.length} tiket aktif${priority==="all"?" dari "+stats.aktif:""}`:"0 tiket aktif");
     txt($("queue-status"),"Data Supabase · Terakhir diperbarui: "+date(new Date()));paging();
   }
+  // #AJAX - Minta daftar tiket dengan sort priority dan filter pilihan.
   async function load(){
     if(!ready)return;
     const request=++seq;hasNext=false;paging(true);$("queue-empty").hidden=true;$("ticketCardsContainer").replaceChildren();
@@ -60,7 +66,9 @@
     try{const data=await HelpdeskAPI.manage(payload);if(request===seq)render(data);}
     catch(e){if(request!==seq)return;txt($("queue-page-info"),"Data belum tersedia");failure(e,$("queue-status"));paging(true);}
   }
+  // #SIGNED_URL - Periksa asal dan jalur tautan foto privat.
   function safePhotoUrl(v){try{const url=new URL(v);const base=new URL(HELPDESK_CONFIG.url);return url.protocol==="https:"&&url.origin===base.origin&&url.pathname.startsWith("/storage/v1/object/sign/lampiran-pengaduan/")?url.href:null;}catch{return null;}}
+  // #DETAIL_TIKET - Render detail, riwayat dan lampiran.
   function showDetail(t){
     txt($("modal-ticket-id"),t.kode_tiket);txt($("modal-ticket-title"),t.judul);txt($("modal-ticket-reporter"),t.email_pelapor);txt($("modal-ticket-unit"),t.nama_kategori||t.kategori);
     for(const [id,value,kind] of [["modal-ticket-priority",t.prioritas,"priority"],["modal-ticket-status",t.status,"status"]]){const b=badge(value,kind);txt($(id),b.textContent);$(id).dataset[kind==="status"?"badgeStatus":"badgePriority"]=b.textContent;}
@@ -73,6 +81,7 @@
     if(!photos.children.length)photos.append(el("p","","Tidak ada lampiran foto."));
     actions.show(t);$("detail-content").hidden=false;txt($("detail-status"),"");
   }
+  // #GET_DETAIL - Minta detail tiket dan buka modal.
   async function openDetail(code,trigger){
     if(actions.isBusy())return;if(trigger){lastFocus=trigger;actions.clearNotice();}actions.clear();currentTicket=code;const request=++detailSeq;
     const modal=$("ticket-modal");modal.classList.remove("hidden");modal.classList.add("flex");$("btn-close-modal").focus();
@@ -83,15 +92,18 @@
     catch(e){if(request===detailSeq)failure(e,$("detail-status"));}
   }
   function close(){if(actions.isBusy())return;actions.clear();++detailSeq;currentTicket=null;$("ticket-modal").classList.add("hidden");$("ticket-modal").classList.remove("flex");$("detail-photos").replaceChildren();if(lastFocus?.isConnected)lastFocus.focus();else $("queue-refresh").focus();}
+  // #UPDATE_STATUS - Hubungkan tindakan tiket; penghapusan tidak disediakan pada halaman ini.
   const actions=TicketActions.create({reloadDetail:openDetail,reloadList:load,closeDetail:close,allowDelete:false});
   $("btn-close-modal").addEventListener("click",close);$("btn-modal-ok").addEventListener("click",close);
   $("ticket-modal").addEventListener("click",e=>{if(e.target===$("ticket-modal"))close();});
   document.addEventListener("keydown",e=>{if(!currentTicket)return;if(e.key==="Escape")close();if(e.key==="Tab"){const f=Array.from($("ticket-modal").querySelectorAll("button,a[href],select,textarea,input")).filter(n=>!n.disabled&&n.getClientRects().length);if(!f.length)return;const first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
   $("detail-refresh").addEventListener("click",()=>{if(currentTicket)openDetail(currentTicket);});
+  // #FILTER_PRIORITAS - Hubungkan tombol filter prioritas.
   const tabs=Array.from($("filterTabs").querySelectorAll("button[data-filter]"));
   for(const tab of tabs)tab.addEventListener("click",()=>{priority=tab.dataset.filter;offset=0;for(const b of tabs)b.setAttribute("aria-pressed",String(b===tab));load();});
   $("queue-refresh").addEventListener("click",load);
   $("page-prev").addEventListener("click",()=>{offset=Math.max(0,offset-limit);load();});
   $("page-next").addEventListener("click",()=>{if(hasNext){offset+=limit;load();}});
+  // #AUTH_EVENT - Muat antrean setelah verifikasi sesi.
   document.addEventListener("ubs:management-verified",()=>{ready=true;const u=HelpdeskAPI.session()?.user;document.querySelectorAll("[data-admin-name]").forEach(n=>txt(n,u?.nama||"Pengguna Manajemen"));document.querySelectorAll("[data-admin-unit]").forEach(n=>txt(n,`${u?.identitas||"—"} · ${u?.role==="admin"?"Administrator":"Petugas"}`));load();});
 })();
