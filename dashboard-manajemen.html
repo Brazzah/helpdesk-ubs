@@ -35,6 +35,7 @@
 <script src="js/supabase-config.js"></script>
 <script src="js/helpdesk-api.js"></script>
 <script src="js/management-guard.js"></script>
+<link href="css/sla-alert.css" rel="stylesheet"/>
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased">
 
@@ -196,7 +197,7 @@
 <div class="flex items-center justify-between pb-space-sm border-b border-surface-container"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[20px]">priority_high</span><div class="flex flex-col"><h2 class="font-headline-sm text-headline-sm text-on-surface">Pemantauan SLA dan Prioritas</h2><span class="font-body-sm text-body-sm text-on-surface-variant">Fokus penanganan tiket aktif</span></div></div></div>
 
 
-<div class="flex flex-col gap-space-md py-space-md" id="sla-overview"><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-sm"><span class="font-semibold text-on-surface">Prioritas tinggi aktif</span><span class="text-on-surface-variant font-mono" id="count-high_aktif">—</span></div><div class="w-full bg-surface-container h-2 rounded-full overflow-hidden"><div class="bg-error h-full rounded-full" id="bar-high_aktif" style="width:0%"></div></div></div><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-sm"><span class="font-semibold text-on-surface">Tiket aktif melewati SLA</span><span class="text-on-surface-variant font-mono" id="count-sla_terlampaui">—</span></div><div class="w-full bg-surface-container h-2 rounded-full overflow-hidden"><div class="bg-error h-full rounded-full" id="bar-sla_terlampaui" style="width:0%"></div></div></div><p class="text-body-sm text-on-surface-variant">Persentase dihitung dari jumlah tiket aktif. Target SLA: tinggi 2 jam, sedang 12 jam, rendah 24 jam.</p></div></div>
+<div class="flex flex-col gap-space-md py-space-md" id="sla-overview"><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-sm"><span class="font-semibold text-on-surface">Prioritas tinggi aktif</span><span class="text-on-surface-variant font-mono" id="count-high_aktif">—</span></div><div class="w-full bg-surface-container h-2 rounded-full overflow-hidden"><div class="bg-error h-full rounded-full" id="bar-high_aktif" style="width:0%"></div></div></div><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-body-sm"><span class="font-semibold text-on-surface">Tiket aktif melewati SLA</span><span class="text-on-surface-variant font-mono" id="count-sla_terlampaui">—</span></div><div class="w-full bg-surface-container h-2 rounded-full overflow-hidden"><div class="bg-error h-full rounded-full" id="bar-sla_terlampaui" style="width:0%"></div></div></div><a class="ubs-sla-link" href="direktori-tiket.html?sla=overdue">Lihat pengaduan terlambat →</a><p id="sla-alert-status" role="status" class="text-body-sm text-on-surface-variant"></p><p class="text-body-sm text-on-surface-variant">Persentase dihitung dari jumlah tiket aktif. Target SLA: tinggi 2 jam, sedang 12 jam, rendah 24 jam.</p></div></div>
 </div>
 <!-- Bagian Bawah: Ringkasan Aktivitas Tiket -->
 <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col admin-hover-card">
@@ -233,6 +234,14 @@ document.addEventListener("click", e => {
   if (controls && !controls.contains(e.target)) toggleAdminPopover("");
 });
 </script>
+<dialog id="sla-alert" class="ubs-sla-dialog" aria-labelledby="sla-alert-title" aria-describedby="sla-alert-description">
+  <div class="ubs-sla-head"><span class="material-symbols-outlined ubs-sla-icon" aria-hidden="true">warning</span><div><h2 id="sla-alert-title">Peringatan SLA</h2><p>Portal Manajemen HelpDesk UBS</p></div><button type="button" id="sla-close" aria-label="Tutup peringatan">×</button></div>
+  <p id="sla-alert-description">Terdapat <strong id="sla-total">0</strong> pengaduan aktif yang telah melewati target waktu penyelesaian.</p>
+  <div class="ubs-sla-counts"><div data-level="high"><strong id="sla-high">0</strong><span>Tinggi</span></div><div data-level="medium"><strong id="sla-medium">0</strong><span>Sedang</span></div><div data-level="low"><strong id="sla-low">0</strong><span>Rendah</span></div></div>
+  <p>Mohon segera meninjau dan menindaklanjuti pengaduan yang belum terselesaikan.</p>
+  <div class="ubs-sla-actions"><a href="direktori-tiket.html?sla=overdue">Lihat Pengaduan Terlambat</a><button type="button" id="sla-later">Nanti saja</button></div>
+</dialog>
 <script src="js/dashboard-live.js"></script>
+<script src="js/sla-alert.js"></script>
 </body>
 </html>
