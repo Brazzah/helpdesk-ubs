@@ -1,0 +1,74 @@
+-- Migration 018: read-only SLA notifications for management.
+BEGIN;
+
+CREATE OR REPLACE FUNCTION public.get_sla_notifications(
+    p_actor_id uuid,
+    p_limit integer DEFAULT 50,
+    p_offset integer DEFAULT 0
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM public.profiles
+        WHERE id = p_actor_id AND aktif = true
+          AND role IN ('admin', 'petugas')
+    ) THEN
+        RAISE EXCEPTION USING ERRCODE = 'P3007',
+            MESSAGE = 'MANAGEMENT_ACCESS_DENIED';
+    END IF;
+
+    IF p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100
+       OR p_offset IS NULL OR p_offset NOT BETWEEN 0 AND 1000000 THEN
+        RAISE EXCEPTION USING ERRCODE = 'P3003',
+            MESSAGE = 'INVALID_PAGINATION';
+    END IF;
+
+    RETURN (
+        WITH active AS (
+            SELECT id, kode_tiket, judul, prioritas, status,
+                   created_at + estimasi_jam * interval '1 hour' AS sla_deadline,
+                   CASE prioritas
+                       WHEN 'high' THEN interval '30 minutes'
+                       WHEN 'medium' THEN interval '2 hours'
+                       WHEN 'low' THEN interval '4 hours'
+                   END AS warning_window
+            FROM public.pengaduan
+            WHERE deleted_at IS NULL
+              AND status IN ('open', 'in-progress', 'waiting-confirmation')
+        ), alerts AS (
+            SELECT id, kode_tiket, judul, prioritas, status, sla_deadline,
+                   CASE WHEN now() > sla_deadline THEN 'overdue'
+                        ELSE 'near_due' END AS sla_state,
+                   ceil(extract(epoch FROM (sla_deadline - now())))::bigint
+                       AS seconds_remaining
+            FROM active
+            WHERE now() >= sla_deadline - warning_window
+        ), page AS (
+            SELECT * FROM alerts
+            ORDER BY sla_deadline ASC, id ASC
+            LIMIT p_limit OFFSET p_offset
+        )
+        SELECT jsonb_build_object(
+            'checked_at', now(),
+            'total', (SELECT count(*) FROM alerts),
+            'near_due', (SELECT count(*) FROM alerts WHERE sla_state = 'near_due'),
+            'overdue', (SELECT count(*) FROM alerts WHERE sla_state = 'overdue'),
+            'limit', p_limit,
+            'offset', p_offset,
+            'items', coalesce((SELECT jsonb_agg(to_jsonb(page) ORDER BY sla_deadline, id) FROM page), '[]'::jsonb)
+        )
+    );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_sla_notifications(uuid, integer, integer)
+    FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_sla_notifications(uuid, integer, integer)
+    TO service_role;
+
+COMMIT;
