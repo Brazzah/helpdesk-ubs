@@ -49,13 +49,13 @@
     return map(t);
   };
   window.uploadLampiran=async (tiket,file)=>{
-    if (!/^UBS-[0-9A-F]{12}$/.test(tiket.nomor)||! /^[0-9A-F]{32}$/.test(tiket.kode)) throw new Error('Identitas tiket tidak valid.');
+    if (!/^UBS-(?:[0-9A-F]{12}|(?:AKD|FAS|ADM|PUS)-[0-9]{4,19})$/.test(tiket.nomor)||! /^(?:[0-9A-F]{32}|[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){3})$/.test(tiket.kode)) throw new Error('Identitas tiket tidak valid.');
     if (!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>5242880||!file.name||file.name.length>255) throw new Error('Foto tidak valid.');
     return call('upload-attachment',file,{'Content-Type':file.type,'x-ticket-code':tiket.nomor,'x-tracking-code':tiket.kode,'x-file-name':encodeURIComponent(file.name)});
   };
   window.lacakTiket=async ({nomor,kode})=>{
     nomor=String(nomor || '').trim().toUpperCase();kode=String(kode || '').trim().toUpperCase();
-    if (!/^UBS-[0-9A-F]{12}$/.test(nomor)||! /^[0-9A-F]{32}$/.test(kode)) throw new Error('Format nomor tiket atau kode pelacakan tidak valid.');
+    if (!/^UBS-(?:[0-9A-F]{12}|(?:AKD|FAS|ADM|PUS)-[0-9]{4,19})$/.test(nomor)||! /^(?:[0-9A-F]{32}|[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){3})$/.test(kode)) throw new Error('Format nomor tiket atau kode pelacakan tidak valid.');
     return map(await request('track-ticket',{nomor,kode}),kode);
   };
 })();
