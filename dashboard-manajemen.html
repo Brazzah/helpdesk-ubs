@@ -33,9 +33,10 @@
 <link href="css/tailwind-dashboard.css" rel="stylesheet"/>
 <style>html.ubs-auth-pending body { visibility: hidden !important; }</style>
 <script src="js/supabase-config.js"></script>
-<script src="js/helpdesk-api.js"></script>
+<script src="js/helpdesk-api.js?v=1.2"></script>
 <script src="js/management-guard.js"></script>
 <link href="css/sla-alert.css" rel="stylesheet"/>
+<link href="css/sla-notifications.css?v=1.2" rel="stylesheet"/>
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased">
 
@@ -74,6 +75,20 @@
 <div class="relative flex shrink-0 items-center gap-space-sm sm:gap-space-lg" id="admin-topbar-controls">
 <!-- Admin Notifications Popover -->
 
+<!-- SLA notification center -->
+<div class="relative ubs-sla-notification-wrap">
+<button id="sla-notification-button" aria-controls="admin-popover-notifications" aria-expanded="false" aria-label="Notifikasi SLA" class="admin-header-action ubs-sla-bell" onclick="toggleAdminPopover('admin-popover-notifications')" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[20px]">notifications</span><span id="sla-notification-count" class="ubs-sla-badge" hidden>0</span>
+</button>
+<section id="admin-popover-notifications" class="hidden ubs-sla-panel" aria-labelledby="sla-notification-title">
+<div class="ubs-sla-panel-head"><div><h2 id="sla-notification-title">Notifikasi SLA</h2><p>Pusat peringatan pengaduan</p></div><button id="sla-notification-refresh" class="ubs-sla-refresh" type="button" aria-label="Perbarui notifikasi"><span class="material-symbols-outlined" aria-hidden="true">refresh</span></button></div>
+<div class="ubs-sla-panel-summary"><span class="ubs-sla-chip near"><span id="sla-near-count">0</span> mendekati tenggat</span><span class="ubs-sla-chip late"><span id="sla-late-count">0</span> terlambat</span></div>
+<p id="sla-notification-status" class="ubs-sla-panel-status" role="status">Memuat notifikasi...</p>
+<div id="sla-notification-list" class="ubs-sla-notification-list"></div>
+<button id="sla-notification-more" class="ubs-sla-more" type="button" hidden>Muat notifikasi lainnya</button>
+<div class="ubs-sla-panel-footer"><a href="direktori-tiket.html">Buka Direktori Tiket <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a><p>Diperiksa otomatis setiap 60 detik.</p></div>
+</section>
+</div>
 <!-- Admin Help Popover -->
 <div class="relative">
 <button aria-controls="admin-popover-help" aria-label="Bantuan" class="admin-header-action" onclick="toggleAdminPopover('admin-popover-help')" type="button">
@@ -221,7 +236,7 @@
 
 <script>
 function toggleAdminPopover(id) {
-  for (const pid of ["admin-popover-help", "admin-popover-profile"]) {
+  for (const pid of ["admin-popover-notifications", "admin-popover-help", "admin-popover-profile"]) {
     const el = document.getElementById(pid);
     const open = pid === id && el.classList.contains("hidden");
     el.classList.toggle("hidden", !open);
@@ -243,5 +258,6 @@ document.addEventListener("click", e => {
 </dialog>
 <script src="js/dashboard-live.js"></script>
 <script src="js/sla-alert.js"></script>
+<script src="js/sla-notifications.js?v=1.2"></script>
 </body>
 </html>
