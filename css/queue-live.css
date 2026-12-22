@@ -16,3 +16,5 @@
 .ubs-queue-empty .material-symbols-outlined {font-size:36px;color:#8190a3}
 #queue-empty[hidden] {display:none}
 @media(max-width:680px){.ubs-queue-metrics{grid-template-columns:1fr;gap:10px}.ubs-queue-number{font-size:28px}.ubs-queue-sla{width:100%}}
+
+.ubs-sla-elapsed {display:block;font-weight:600;margin-top:3px;}
