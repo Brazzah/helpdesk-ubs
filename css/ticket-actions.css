@@ -12,3 +12,7 @@
 #action-message[data-kind=error] {background:#fce8e6;color:#8d2c24;}
 #action-message[data-kind=success],#ticket-action-notice:not(:empty) {background:#e6f2eb;color:#24543b;}
 #ticket-actions[hidden],#delete-section[hidden] {display:none!important;}
+
+#action-message:not(:empty),#ticket-action-notice:not(:empty) {white-space:pre-line;}
+#action-message[data-kind=warning],#ticket-action-notice[data-kind=warning]:not(:empty) {background:#fef3c7;color:#80500c;}
+.ubs-action-form .ubs-email-help {font-size:13px;color:#475569;line-height:1.5;}
