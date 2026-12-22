@@ -1,0 +1,346 @@
+-- Migration 016: SLA overdue alert and server-side filtering. No table changes.
+BEGIN;
+CREATE OR REPLACE FUNCTION public.get_sla_overdue_summary()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+ SELECT jsonb_build_object('total', COUNT(*),
+  'high', COUNT(*) FILTER (WHERE prioritas = 'high'),
+  'medium', COUNT(*) FILTER (WHERE prioritas = 'medium'),
+  'low', COUNT(*) FILTER (WHERE prioritas = 'low'))
+ FROM public.pengaduan
+ WHERE deleted_at IS NULL
+ AND status IN ('open', 'in-progress', 'waiting-confirmation')
+ AND now() > created_at + estimasi_jam * interval '1 hour';
+$$;
+REVOKE ALL ON FUNCTION public.get_sla_overdue_summary() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_sla_overdue_summary() TO service_role;
+
+CREATE OR REPLACE FUNCTION public.list_overdue_tickets(
+    p_actor_id UUID,
+    p_search TEXT DEFAULT NULL,
+    p_status TEXT DEFAULT NULL,
+    p_prioritas TEXT DEFAULT NULL,
+    p_kategori TEXT DEFAULT NULL,
+    p_dari TIMESTAMPTZ DEFAULT NULL,
+    p_sampai TIMESTAMPTZ DEFAULT NULL,
+    p_sort TEXT DEFAULT 'newest',
+    p_limit INTEGER DEFAULT 20,
+    p_offset INTEGER DEFAULT 0
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+    v_result JSONB;
+    v_search TEXT;
+BEGIN
+
+    -- Verify management account
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.profiles
+        WHERE id = p_actor_id
+        AND aktif = TRUE
+        AND role IN ('admin', 'petugas')
+    )
+    THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3007',
+                MESSAGE = 'MANAGEMENT_ACCESS_DENIED';
+    END IF;
+
+    -- Normalize search keyword
+    v_search := lower(
+        btrim(coalesce(p_search, ''))
+    );
+
+    -- Validate search and pagination
+    IF char_length(v_search) > 254
+       OR p_limit IS NULL
+       OR p_limit NOT BETWEEN 1 AND 100
+       OR p_offset IS NULL
+       OR p_offset NOT BETWEEN 0 AND 1000000
+       OR p_sort IS NULL
+       OR p_sort NOT IN ('newest', 'priority')
+    THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3003',
+                MESSAGE = 'INVALID_FILTER';
+    END IF;
+
+    -- Validate status filter
+    IF p_status IS NOT NULL
+       AND p_status NOT IN (
+           'open',
+           'in-progress',
+           'waiting-confirmation',
+           'resolved'
+       )
+    THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3003',
+                MESSAGE = 'INVALID_STATUS_FILTER';
+    END IF;
+
+    -- Validate priority filter
+    IF p_prioritas IS NOT NULL
+       AND p_prioritas NOT IN (
+           'high', 'medium', 'low'
+       )
+    THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3003',
+                MESSAGE = 'INVALID_PRIORITY_FILTER';
+    END IF;
+
+    -- Validate category filter
+    IF p_kategori IS NOT NULL
+       AND NOT EXISTS (
+           SELECT 1
+           FROM public.kategori_pengaduan
+           WHERE kode = p_kategori
+       )
+    THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3002',
+                MESSAGE = 'INVALID_CATEGORY';
+    END IF;
+
+    -- Validate date range
+    IF p_dari IS NOT NULL
+       AND p_sampai IS NOT NULL
+       AND p_dari >= p_sampai
+    THEN
+        RAISE EXCEPTION
+            USING
+                ERRCODE = 'P3003',
+                MESSAGE = 'INVALID_DATE_RANGE';
+    END IF;
+
+    WITH base AS (
+
+        SELECT
+            p.id,
+            p.kode_tiket,
+            p.email_pelapor,
+            p.judul,
+            p.deskripsi,
+            k.kode AS kategori,
+            k.nama AS nama_kategori,
+            p.urgensi_pelapor,
+            p.prioritas,
+            p.estimasi_jam,
+            p.status,
+            p.created_at,
+            p.updated_at,
+            p.resolved_at,
+
+            p.created_at
+                + make_interval(
+                    hours => p.estimasi_jam
+                ) AS sla_deadline,
+
+            coalesce(p.resolved_at, now())
+                > p.created_at
+                + make_interval(
+                    hours => p.estimasi_jam
+                ) AS sla_terlampaui
+
+        FROM public.pengaduan p
+
+        JOIN public.kategori_pengaduan k
+            ON k.id = p.kategori_id
+
+        WHERE p.deleted_at IS NULL
+
+    ),
+
+    filtered AS (
+
+        SELECT *
+        FROM base b
+
+        WHERE b.status IN ('open', 'in-progress', 'waiting-confirmation')
+        AND now() > b.sla_deadline
+        AND (
+            v_search = ''
+            OR strpos(
+                lower(concat_ws(
+                    ' ',
+                    b.kode_tiket,
+                    b.email_pelapor,
+                    b.judul,
+                    b.deskripsi
+                )),
+                v_search
+            ) > 0
+        )
+
+        AND (
+            p_status IS NULL
+            OR b.status = p_status
+        )
+
+        AND (
+            p_prioritas IS NULL
+            OR b.prioritas = p_prioritas
+        )
+
+        AND (
+            p_kategori IS NULL
+            OR b.kategori = p_kategori
+        )
+
+        AND (
+            p_dari IS NULL
+            OR b.created_at >= p_dari
+        )
+
+        AND (
+            p_sampai IS NULL
+            OR b.created_at < p_sampai
+        )
+
+    ),
+
+    ranked AS (
+
+        SELECT
+            f.*,
+
+            row_number() OVER (
+
+                ORDER BY
+
+                    -- Active tickets first
+                    CASE
+                        WHEN p_sort = 'priority'
+                        THEN CASE
+                            WHEN f.status = 'resolved'
+                            THEN 1 ELSE 0
+                        END
+                    END ASC,
+
+                    -- Priority sorting
+                    CASE
+                        WHEN p_sort = 'priority'
+                        THEN CASE f.prioritas
+                            WHEN 'high' THEN 1
+                            WHEN 'medium' THEN 2
+                            ELSE 3
+                        END
+                    END ASC,
+
+                    -- FIFO for priority queue
+                    CASE
+                        WHEN p_sort = 'priority'
+                        THEN f.created_at
+                    END ASC,
+
+                    -- Newest for ticket directory
+                    CASE
+                        WHEN p_sort = 'newest'
+                        THEN f.created_at
+                    END DESC,
+
+                    f.id ASC
+
+            ) AS urutan
+
+        FROM filtered f
+
+    ),
+
+    paged AS (
+
+        SELECT *
+        FROM ranked
+        ORDER BY urutan
+        LIMIT p_limit
+        OFFSET p_offset
+
+    ),
+
+    stats AS (
+
+        SELECT
+            count(*) AS total,
+
+            count(*) FILTER (
+                WHERE status = 'open'
+            ) AS open,
+
+            count(*) FILTER (
+                WHERE status = 'in-progress'
+            ) AS in_progress,
+
+            count(*) FILTER (
+                WHERE status = 'waiting-confirmation'
+            ) AS waiting_confirmation,
+
+            count(*) FILTER (
+                WHERE status = 'resolved'
+            ) AS resolved,
+
+            count(*) FILTER (
+                WHERE status <> 'resolved'
+            ) AS aktif,
+
+            count(*) FILTER (
+                WHERE prioritas = 'high'
+                AND status <> 'resolved'
+            ) AS high_aktif,
+
+            count(*) FILTER (
+                WHERE status <> 'resolved'
+                AND sla_terlampaui = TRUE
+            ) AS sla_terlampaui
+
+        FROM base
+
+    )
+
+    SELECT jsonb_build_object(
+
+        'items', coalesce(
+            (
+                SELECT jsonb_agg(
+                    to_jsonb(x)
+                    - 'urutan'
+                    - 'deskripsi'
+                    ORDER BY x.urutan
+                )
+                FROM paged x
+            ),
+            '[]'::JSONB
+        ),
+
+        'total', (
+            SELECT count(*) FROM filtered
+        ),
+
+        'limit', p_limit,
+        'offset', p_offset,
+
+        'statistik', (
+            SELECT to_jsonb(s)
+            FROM stats s
+        )
+
+    )
+    INTO v_result;
+
+    RETURN v_result;
+
+END;
+$$;
+REVOKE ALL ON FUNCTION public.list_overdue_tickets(UUID, TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, INTEGER, INTEGER) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.list_overdue_tickets(UUID, TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, INTEGER, INTEGER) TO service_role;
+COMMIT;
