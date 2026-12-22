@@ -61,6 +61,7 @@
       try { data=await HelpdeskAPI.manage(payload); }
       catch(e){busy=false;invalid(e);sync();return;}
       busy=false;sync();
+      document.dispatchEvent(new CustomEvent("ubs:ticket-changed"));
       if(kind==="delete") {
         closeDetail();listMsg("Tiket "+code+" berhasil dihapus dari daftar. Data audit tetap tersimpan.");reloadList();return;
       }

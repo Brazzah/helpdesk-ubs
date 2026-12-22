@@ -6,7 +6,7 @@
     catch { return null; }
   }
   const SLA_KEY = "helpdesk_ubs_sla_login_pending";
-  function clear() { sessionStorage.removeItem(KEY); sessionStorage.removeItem(SLA_KEY); }
+  function clear() { sessionStorage.removeItem(KEY); sessionStorage.removeItem(SLA_KEY); sessionStorage.removeItem("helpdesk_ubs_sla_seen_v12"); }
   async function request(endpoint, payload, token) {
     const c = window.HELPDESK_CONFIG;
     if (!c || !c.publishableKey.startsWith("sb_publishable_")) {

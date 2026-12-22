@@ -85,5 +85,12 @@
   for(const id of filters.slice(1))$(id).addEventListener("change",()=>{offset=0;load();});
   $("btn-reset-filter").addEventListener("click",()=>{for(const id of filters)$(id).value="";offset=0;load();});
   $("directory-refresh").addEventListener("click",load);$("page-prev").addEventListener("click",()=>{offset=Math.max(0,offset-limit);load();});$("page-next").addEventListener("click",()=>{if(offset+limit<total){offset+=limit;load();}});
-  document.addEventListener("ubs:management-verified",()=>{ready=true;const u=HelpdeskAPI.session()?.user;document.querySelectorAll("[data-admin-name]").forEach(n=>txt(n,u?.nama||"Pengguna Manajemen"));document.querySelectorAll("[data-admin-unit]").forEach(n=>txt(n,`${u?.identitas||"—"} · ${u?.role==="admin"?"Administrator":"Petugas"}`));load();});
+  document.addEventListener("ubs:management-verified",()=>{ready=true;const u=HelpdeskAPI.session()?.user;document.querySelectorAll("[data-admin-name]").forEach(n=>txt(n,u?.nama||"Pengguna Manajemen"));document.querySelectorAll("[data-admin-unit]").forEach(n=>txt(n,`${u?.identitas||"—"} · ${u?.role==="admin"?"Administrator":"Petugas"}`));load();
+    const url=new URL(location.href), code=url.searchParams.get("ticket");
+    if(code && /^UBS-[0-9A-F]{12}$/.test(code)) {
+      url.searchParams.delete("ticket");
+      history.replaceState(history.state,"",url.href);
+      openDetail(code);
+    }
+  });
 })();
